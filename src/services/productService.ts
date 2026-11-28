@@ -15,6 +15,7 @@ export const productService = {
     minRating?: number;
     minPrice?: number;
     maxPrice?: number;
+    q?: string;
   }) {
     if (env.isLocal) {
       return storageService.get(STORAGE_KEY, products);
@@ -29,6 +30,7 @@ export const productService = {
     if (params?.minRating !== undefined) query.set("minRating", String(params.minRating));
     if (params?.minPrice !== undefined) query.set("minPrice", String(params.minPrice));
     if (params?.maxPrice !== undefined) query.set("maxPrice", String(params.maxPrice));
+    if (params?.q) query.set("q", params.q);
 
     const qs = query.toString();
     return apiClient.get(qs ? `/products?${qs}` : "/products");

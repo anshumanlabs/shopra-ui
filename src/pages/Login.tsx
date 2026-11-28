@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, LockKeyhole, Mail, ArrowRight } from "lucide-react";
 
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import "./Auth.css";
 
 function Login() {
@@ -70,7 +70,7 @@ function Login() {
             <button
               type="button"
               className="auth-text-button"
-              onClick={() => setError("Password reset is not implemented yet.")}
+              onClick={() => navigate("/forgot-password")}
             >
               Forgot password?
             </button>

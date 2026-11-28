@@ -59,35 +59,78 @@ function Home() {
   return (
     <main>
       <Hero />
-      {error && (
-        <div className="home-error" role="alert">
-          {error}
-        </div>
-      )}
+      {error ? (
+        <section className="products-section" id="shop">
+          <div className="section-heading">
+            <div>
+              <span className="section-tag">HANDPICKED FOR YOU</span>
+              <h2>
+                Trending Products<span>.</span>
+              </h2>
+              <p>Discover our most loved products.</p>
+            </div>
 
-      <section className="products-section" id="shop">
-        <div className="section-heading">
-          <div>
-            <span className="section-tag">HANDPICKED FOR YOU</span>
-
-            <h2>
-              Trending Products<span>.</span>
-            </h2>
-
-            <p>Discover our most loved products.</p>
+            <Link to="/shop" className="view-all">
+              View All <ArrowRight size={18} />
+            </Link>
           </div>
 
-          <Link to="/shop" className="view-all">
-            View All <ArrowRight size={18} />
-          </Link>
-        </div>
+          <div className="error-state">
+            <h3>Something went wrong</h3>
+            <p>
+              {error.includes("offline") || error.includes("Unable to reach")
+                ? "We're unable to reach the server. Please check your connection and try again."
+                : "Something went wrong while loading products. Please try again later."}
+            </p>
+            <button
+              className="primary-btn"
+              onClick={() => {
+                setError("");
+                setLoading(true);
+                productService
+                  .getAll()
+                  .then((data) => {
+                    const content = Array.isArray(data)
+                      ? data
+                      : (data as { content?: Product[] }).content || [];
+                    setProducts(content as Product[]);
+                    setLoading(false);
+                  })
+                  .catch((err) => {
+                    setError(err instanceof Error ? err.message : "Unable to load products.");
+                    setLoading(false);
+                  });
+              }}
+            >
+              Try Again
+            </button>
+          </div>
+        </section>
+      ) : (
+        <section className="products-section" id="shop">
+          <div className="section-heading">
+            <div>
+              <span className="section-tag">HANDPICKED FOR YOU</span>
 
-        <div className="products-grid">
-          {products.slice(0, 4).map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      </section>
+              <h2>
+                Trending Products<span>.</span>
+              </h2>
+
+              <p>Discover our most loved products.</p>
+            </div>
+
+            <Link to="/shop" className="view-all">
+              View All <ArrowRight size={18} />
+            </Link>
+          </div>
+
+          <div className="products-grid">
+            {products.slice(0, 4).map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Categories */}
 

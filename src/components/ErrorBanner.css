@@ -1,0 +1,94 @@
+/* =========================================
+   ERROR BANNER
+========================================= */
+
+.error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  margin: 0 0 20px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  box-sizing: border-box;
+  animation: slideIn 0.25s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.error-banner-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.error-banner-icon {
+  flex-shrink: 0;
+  color: #ef4444;
+}
+
+.error-banner-offline .error-banner-icon {
+  color: #f59e0b;
+}
+
+.error-banner-message {
+  color: #fff;
+  min-width: 0;
+}
+
+.error-banner-offline .error-banner-message {
+  color: #fff;
+}
+
+.error-banner-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 4px;
+  color: #ef4444;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.error-banner-close:hover {
+  background: rgba(239, 68, 68, 0.25);
+}
+
+.error-banner-offline .error-banner-close {
+  background: rgba(245, 158, 11, 0.15);
+  border-color: rgba(245, 158, 11, 0.3);
+  color: #f59e0b;
+}
+
+.error-banner-offline .error-banner-close:hover {
+  background: rgba(245, 158, 11, 0.25);
+}
+
+@media (max-width: 600px) {
+  .error-banner {
+    padding: 10px 14px;
+    font-size: 12px;
+  }
+
+  .error-banner-message {
+    font-size: 12px;
+  }
+}

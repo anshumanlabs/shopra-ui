@@ -1,8 +1,8 @@
 import { Heart, ShoppingBag, Star, Eye } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useState } from "react";
-import { useShop } from "../context/ShopContext";
-import { useAuth } from "../context/AuthContext";
+import { useShop } from "../context/useShop";
+import { useAuth } from "../context/useAuth";
 import type { Product } from "../types";
 import "./ProductCard.css";
 import { getProductImage } from "../utils/images";

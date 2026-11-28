@@ -14,8 +14,8 @@ import {
 } from "lucide-react";
 
 import { productService } from "../services/productService";
-import { useShop } from "../context/ShopContext";
-import { useAuth } from "../context/AuthContext";
+import { useShop } from "../context/useShop";
+import { useAuth } from "../context/useAuth";
 import WishlistSnackbar from "../components/WishlistSnackbar";
 import type { Product, ProductComment } from "../types";
 import "./ProductDetails.css";

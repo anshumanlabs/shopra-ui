@@ -2,17 +2,16 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { UserRound, Mail, LockKeyhole, Eye, EyeOff, ArrowRight } from "lucide-react";
 
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import "./Auth.css";
 
 function Signup() {
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -122,6 +121,25 @@ function Signup() {
             >
               {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
             </button>
+          </div>
+
+          <div className="password-requirements">
+            <div className={`requirement ${password.length >= 8 ? "met" : ""}`}>
+              <span className="checkmark">{password.length >= 8 ? "✓" : "○"}</span>
+              <span>At least 8 characters</span>
+            </div>
+            <div className={`requirement ${/[A-Z]/.test(password) ? "met" : ""}`}>
+              <span className="checkmark">{/[A-Z]/.test(password) ? "✓" : "○"}</span>
+              <span>One uppercase letter</span>
+            </div>
+            <div className={`requirement ${/[a-z]/.test(password) ? "met" : ""}`}>
+              <span className="checkmark">{/[a-z]/.test(password) ? "✓" : "○"}</span>
+              <span>One lowercase letter</span>
+            </div>
+            <div className={`requirement ${/[0-9]/.test(password) ? "met" : ""}`}>
+              <span className="checkmark">{/[0-9]/.test(password) ? "✓" : "○"}</span>
+              <span>One number</span>
+            </div>
           </div>
 
           <label htmlFor="confirm-password">Confirm password</label>

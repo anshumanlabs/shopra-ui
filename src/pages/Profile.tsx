@@ -14,9 +14,11 @@ import {
 } from "lucide-react";
 import { Button } from "@mui/material";
 
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import type { ShippingAddress, SavedAddress } from "../types/orders";
 import { addressService } from "../services/addressService";
+import ErrorBanner from "../components/ErrorBanner";
+import { NetworkError } from "../services/apiClient";
 import "./Profile.css";
 
 function Profile() {
@@ -27,6 +29,11 @@ function Profile() {
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState("");
+
+  const dismissError = () => {
+    setProfileError("");
+  };
 
   const initialAddress: ShippingAddress = {
     fullName: user?.name ?? "",
@@ -36,11 +43,14 @@ function Profile() {
     city: "",
     state: "",
     pincode: "",
+    isDefault: false,
   };
 
   const [form, setForm] = useState<ShippingAddress>(initialAddress);
 
   const loadAddresses = async () => {
+    await Promise.resolve();
+
     if (!user) return;
 
     setLoading(true);
@@ -55,7 +65,7 @@ function Profile() {
   };
 
   useEffect(() => {
-    loadAddresses();
+    queueMicrotask(() => loadAddresses());
   }, [user, accessToken]);
 
   const handleLogout = () => {
@@ -87,6 +97,7 @@ function Profile() {
       city: form.city.trim(),
       state: form.state.trim(),
       pincode: form.pincode.trim(),
+      isDefault: form.isDefault,
     };
 
     if (!/^[6-9]\d{9}$/.test(cleanedAddress.phone)) {
@@ -103,32 +114,34 @@ function Profile() {
     try {
       if (editingId) {
         await addressService.update(
-          user.email,
+          user!.email,
           editingId,
           cleanedAddress,
           accessToken ?? undefined
         );
       } else {
-        await addressService.save(
-          user.email,
-          cleanedAddress,
-          accessToken ?? undefined
-        );
+        await addressService.save(user!.email, cleanedAddress, accessToken ?? undefined);
       }
 
       await loadAddresses();
       resetForm();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to save address.");
+      if (err instanceof NetworkError) {
+        setProfileError(err.message);
+      } else if (err instanceof Error) {
+        setProfileError(err.message);
+      } else {
+        setProfileError("Failed to save address.");
+      }
     } finally {
       setLoading(false);
     }
   };
 
   const handleEdit = (address: SavedAddress) => {
-    const { id, isDefault, ...addressDetails } = address;
+    const { id, ...addressDetails } = address;
 
-    setForm(addressDetails);
+    setForm({ ...addressDetails, isDefault: false });
     setEditingId(id);
     setShowForm(true);
   };
@@ -140,10 +153,16 @@ function Profile() {
 
     setLoading(true);
     try {
-      await addressService.delete(user.email, id, accessToken ?? undefined);
+      await addressService.delete(user!.email, id, accessToken ?? undefined);
       await loadAddresses();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to delete address.");
+      if (err instanceof NetworkError) {
+        setProfileError(err.message);
+      } else if (err instanceof Error) {
+        setProfileError(err.message);
+      } else {
+        setProfileError("Failed to delete address.");
+      }
     } finally {
       setLoading(false);
     }
@@ -152,15 +171,16 @@ function Profile() {
   const handleSetDefault = async (id: string) => {
     setLoading(true);
     try {
-      await addressService.update(
-        user.email,
-        id,
-        { isDefault: true },
-        accessToken ?? undefined
-      );
+      await addressService.update(user!.email, id, { isDefault: true }, accessToken ?? undefined);
       await loadAddresses();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to set default address.");
+      if (err instanceof NetworkError) {
+        setProfileError(err.message);
+      } else if (err instanceof Error) {
+        setProfileError(err.message);
+      } else {
+        setProfileError("Failed to set default address.");
+      }
     } finally {
       setLoading(false);
     }
@@ -170,6 +190,18 @@ function Profile() {
 
   return (
     <main className="profile-page">
+      {profileError && (
+        <ErrorBanner
+          message={profileError}
+          onDismiss={dismissError}
+          offline={
+            profileError.includes("offline") ||
+            profileError.includes("Unable to reach") ||
+            profileError.includes("ERR_CONNECTION_REFUSED")
+          }
+        />
+      )}
+
       <div className="profile-header">
         <span className="auth-tag">MY ACCOUNT</span>
         <h1>
@@ -270,7 +302,7 @@ function Profile() {
 
                   <input
                     type={field === "email" ? "email" : "text"}
-                    value={form[field]}
+                    value={String(form[field as keyof ShippingAddress])}
                     onChange={(event) => handleChange(field, event.target.value)}
                     placeholder={`Enter ${label.toLowerCase()}`}
                     required

@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { MapPin, Plus, CreditCard, CheckCircle2, ShieldCheck, X } from "lucide-react";
 import { Button } from "@mui/material";
 
 import "./Checkout.css";
-import { useShop } from "../context/ShopContext";
-import { useAuth } from "../context/AuthContext";
-import type { SavedAddress, ShippingAddress } from "../types/orders";
+import { useShop } from "../context/useShop";
+import { useAuth } from "../context/useAuth";
+import type { SavedAddress, ShippingAddress, Order } from "../types/orders";
 import { validateCard } from "../utils/cardValidator";
 import { orderService } from "../services/orderService";
 import { paymentService } from "../services/paymentService";
 import { addressService } from "../services/addressService";
 import { getProductImage } from "../utils/images";
 import { env } from "../config/env";
+import ErrorBanner from "../components/ErrorBanner";
 
 const initialAddress: ShippingAddress = {
   fullName: "",
@@ -22,6 +23,7 @@ const initialAddress: ShippingAddress = {
   city: "",
   state: "",
   pincode: "",
+  isDefault: false,
 };
 
 const FREE_SHIPPING_THRESHOLD = 999;
@@ -86,6 +88,7 @@ function Checkout() {
   const { cart, clearCart } = useShop();
   const { user, accessToken } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const [addressesLoading, setAddressesLoading] = useState(false);
@@ -107,7 +110,44 @@ function Checkout() {
   const [error, setError] = useState("");
   const [addressErrors, setAddressErrors] = useState<string[]>([]);
 
+  const dismissError = () => {
+    setError("");
+  };
+
+  // Order pre-created at "Proceed to Checkout" from the cart.
+  const precreatedOrderId = searchParams.get("orderId");
+  const [precreatedOrder, setPrecreatedOrder] = useState<Order | null>(null);
+
+  const loadPrecreatedOrder = async () => {
+    await Promise.resolve();
+
+    if (!precreatedOrderId || !accessToken) {
+      return;
+    }
+
+    try {
+      const order = await orderService.getById(precreatedOrderId, accessToken);
+      if (order) {
+        setPrecreatedOrder(order);
+        setAddress({
+          fullName: order.shippingAddress.fullName,
+          email: order.shippingAddress.email,
+          phone: order.shippingAddress.phone,
+          address: order.shippingAddress.address,
+          city: order.shippingAddress.city,
+          state: order.shippingAddress.state,
+          pincode: order.shippingAddress.pincode,
+          isDefault: false,
+        });
+      }
+    } catch {
+      setPrecreatedOrder(null);
+    }
+  };
+
   const loadAddresses = async () => {
+    await Promise.resolve();
+
     if (!user) {
       setSavedAddresses([]);
       setSelectedAddressId("");
@@ -115,6 +155,7 @@ function Checkout() {
       return;
     }
 
+    await Promise.resolve();
     setAddressesLoading(true);
     try {
       const parsed = await addressService.getAll(user.email, accessToken ?? undefined);
@@ -141,8 +182,12 @@ function Checkout() {
   };
 
   useEffect(() => {
-    loadAddresses();
+    queueMicrotask(() => loadAddresses());
   }, [user, accessToken]);
+
+  useEffect(() => {
+    queueMicrotask(() => loadPrecreatedOrder());
+  }, [precreatedOrderId, accessToken]);
 
   const subtotal = useMemo(
     () => cart.reduce((sum, item) => sum + item.price * item.quantity, 0),
@@ -189,7 +234,7 @@ function Checkout() {
     setLoading(true);
     try {
       const saved = await addressService.save(
-        user.email,
+        user!.email,
         cleanedAddress,
         accessToken ?? undefined
       );
@@ -247,7 +292,9 @@ function Checkout() {
 
     let shippingAddress: ShippingAddress;
 
-    if (useNewAddress) {
+    if (precreatedOrder) {
+      shippingAddress = precreatedOrder.shippingAddress;
+    } else if (useNewAddress) {
       const errors = validateShippingAddress(address);
 
       if (errors.length > 0) {
@@ -284,39 +331,46 @@ function Checkout() {
 
     try {
       /*
-       * STEP 1: Create the order first.
+       * STEP 1: Create the order first (or use the order already created
+       * when the customer clicked "Proceed to Checkout" from the cart).
        *
        * API mode sends product IDs and quantities only.
        * The order service fetches prices from product catalog.
        *
        * Local mode stores a local demo order with a pending payment state.
        */
-      const createdOrder = env.isLocal
-        ? await orderService.createLocalOrder({
-            userId: user.id,
+      let createdOrder: Order;
+
+      if (precreatedOrder) {
+        createdOrder = precreatedOrder;
+      } else if (env.isLocal) {
+        createdOrder = await orderService.createLocalOrder({
+          userId: user.id,
+          items: cart.map((item) => ({
+            productId: item.id,
+            name: item.name,
+            image: item.image,
+            price: item.price,
+            quantity: item.quantity,
+          })),
+          shippingAddress,
+          subtotal,
+          discount: 0,
+          shipping,
+          total,
+        });
+      } else {
+        createdOrder = await orderService.create(
+          {
             items: cart.map((item) => ({
               productId: item.id,
-              name: item.name,
-              image: item.image,
-              price: item.price,
               quantity: item.quantity,
             })),
             shippingAddress,
-            subtotal,
-            discount: 0,
-            shipping,
-            total,
-          })
-        : await orderService.create(
-            {
-              items: cart.map((item) => ({
-                productId: item.id,
-                quantity: item.quantity,
-              })),
-              shippingAddress,
-            },
-            accessToken ?? undefined
-          );
+          },
+          accessToken ?? undefined
+        );
+      }
 
       /*
        * STEP 2: Create payment against the persisted order.
@@ -525,7 +579,7 @@ function Checkout() {
                       {label}
 
                       <input
-                        value={address[field]}
+                        value={String(address[field as keyof ShippingAddress])}
                         type={field === "email" ? "email" : "text"}
                         inputMode={field === "phone" || field === "pincode" ? "numeric" : "text"}
                         maxLength={field === "phone" ? 10 : field === "pincode" ? 6 : 150}
@@ -635,9 +689,15 @@ function Checkout() {
           </section>
 
           {error && (
-            <div className="checkout-error" role="alert">
-              {error}
-            </div>
+            <ErrorBanner
+              message={error}
+              onDismiss={dismissError}
+              offline={
+                error.includes("offline") ||
+                error.includes("Unable to reach") ||
+                error.includes("ERR_CONNECTION_REFUSED")
+              }
+            />
           )}
 
           <button

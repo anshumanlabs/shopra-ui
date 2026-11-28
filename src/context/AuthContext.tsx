@@ -1,63 +1,110 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { authService } from "../services/authService";
+import { apiClient } from "../services/apiClient";
 
-import type { AuthContextType, AuthUser, LoginRequest, RegisterRequest } from "../types/auth";
+import {
+  AuthContextObject as AuthContext,
+  TOKEN_KEY,
+  USER_KEY,
+  REFRESH_TOKEN_KEY,
+  SESSION_TOKEN_KEY,
+  SESSION_USER_KEY,
+  SESSION_REFRESH_TOKEN_KEY,
+} from "./authContextObject";
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-const TOKEN_KEY = "shopora_access_token";
-const USER_KEY = "shopora_user";
-
-const SESSION_TOKEN_KEY = "shopora_session_token";
-const SESSION_USER_KEY = "shopora_session_user";
+import type { AuthUser, LoginRequest, RegisterRequest } from "../types/auth";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [accessToken, setAccessToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const token = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(SESSION_TOKEN_KEY);
-
+  const [user, setUser] = useState<AuthUser | null>(() => {
     const savedUser = localStorage.getItem(USER_KEY) || sessionStorage.getItem(SESSION_USER_KEY);
+    return savedUser ? (JSON.parse(savedUser) as AuthUser) : null;
+  });
 
-    if (token && savedUser) {
-      try {
-        setAccessToken(token);
-        setUser(JSON.parse(savedUser) as AuthUser);
-      } catch {
-        clearSession();
-      }
-    }
+  const [accessToken, setAccessToken] = useState<string | null>(() => {
+    return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(SESSION_TOKEN_KEY);
+  });
 
-    setLoading(false);
-  }, []);
+  const [refreshTokenValue, setRefreshTokenValue] = useState<string | null>(() => {
+    return (
+      localStorage.getItem(REFRESH_TOKEN_KEY) || sessionStorage.getItem(SESSION_REFRESH_TOKEN_KEY)
+    );
+  });
+
+  const [loading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const clearSession = () => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
 
     sessionStorage.removeItem(SESSION_TOKEN_KEY);
     sessionStorage.removeItem(SESSION_USER_KEY);
+    sessionStorage.removeItem(SESSION_REFRESH_TOKEN_KEY);
 
     setAccessToken(null);
+    setRefreshTokenValue(null);
     setUser(null);
   };
 
-  const saveSession = (token: string, authenticatedUser: AuthUser, rememberMe: boolean) => {
+  const saveSession = (
+    accessToken: string,
+    refreshToken: string | null,
+    authenticatedUser: AuthUser,
+    rememberMe: boolean
+  ) => {
     clearSession();
 
     const storage = rememberMe ? localStorage : sessionStorage;
 
     const tokenKey = rememberMe ? TOKEN_KEY : SESSION_TOKEN_KEY;
     const userKey = rememberMe ? USER_KEY : SESSION_USER_KEY;
+    const refreshKey = rememberMe ? REFRESH_TOKEN_KEY : SESSION_REFRESH_TOKEN_KEY;
 
-    storage.setItem(tokenKey, token);
+    storage.setItem(tokenKey, accessToken);
     storage.setItem(userKey, JSON.stringify(authenticatedUser));
+    if (refreshToken) {
+      storage.setItem(refreshKey, refreshToken);
+    }
 
-    setAccessToken(token);
+    setAccessToken(accessToken);
+    setRefreshTokenValue(refreshToken ?? null);
     setUser(authenticatedUser);
+  };
+
+  const refreshAuthToken = async (): Promise<boolean> => {
+    if (refreshing) {
+      return false;
+    }
+
+    if (!refreshTokenValue) {
+      return false;
+    }
+
+    setRefreshing(true);
+
+    try {
+      const response = await authService.refresh(refreshTokenValue);
+
+      const data = response as {
+        accessToken?: string;
+        refreshToken?: string;
+        expiresIn?: number;
+      };
+
+      if (data.accessToken) {
+        saveSession(data.accessToken, data.refreshToken ?? null, null as unknown as AuthUser, true);
+        return true;
+      }
+
+      return false;
+    } catch {
+      clearSession();
+      return false;
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const login = async (request: LoginRequest) => {
@@ -67,7 +114,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("Invalid login response from server.");
     }
 
-    saveSession(response.accessToken, response.user, request.rememberMe);
+    saveSession(
+      response.accessToken,
+      response.refreshToken ?? null,
+      response.user,
+      request.rememberMe
+    );
   };
 
   const signup = async (request: RegisterRequest) => {
@@ -79,11 +131,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
     }
 
-    saveSession(response.accessToken, response.user, true);
+    saveSession(response.accessToken, response.refreshToken ?? null, response.user, true);
   };
 
-  const logout = () => {
-    // Backend logout/revocation API is not implemented yet.
+  const logout = async () => {
+    if (accessToken) {
+      try {
+        await apiClient.post("/auth/logout", {}, accessToken, true);
+      } catch {
+        // Ignore backend logout failures; local cleanup still happens.
+      }
+    }
+
     clearSession();
   };
 
@@ -92,24 +151,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         accessToken,
+        refreshToken: refreshTokenValue,
         isAuthenticated: Boolean(accessToken && user),
         loading,
+        refreshing: refreshing,
         login,
         signup,
         logout,
+        refreshAuthToken,
       }}
     >
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider");
-  }
-
-  return context;
 }

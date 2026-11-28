@@ -84,4 +84,25 @@ export const orderService = {
 
     return updated;
   },
+
+  async cancel(id: string, token?: string): Promise<void> {
+    if (env.isLocal) {
+      const orders = storageService.get<Order[]>(STORAGE_KEY, []);
+      const index = orders.findIndex((order) => order.id === id);
+
+      if (index === -1) {
+        throw new Error("Order not found.");
+      }
+
+      orders[index] = {
+        ...orders[index],
+        orderStatus: "CANCELLED",
+      };
+
+      storageService.set(STORAGE_KEY, orders);
+      return;
+    }
+
+    await apiClient.delete(`/orders/${encodeURIComponent(id)}`, token);
+  },
 };

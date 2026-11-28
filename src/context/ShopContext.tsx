@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+
+import { ShopContextObject as ShopContext } from "./shopContextObject";
 
 import type { Product, CartItem, ShopContextType } from "../types";
-
-const ShopContext = createContext<ShopContextType | undefined>(undefined);
 
 interface ShopProviderProps {
   children: ReactNode;
@@ -146,14 +146,4 @@ export function ShopProvider({ children }: ShopProviderProps) {
   };
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
-}
-
-export function useShop() {
-  const context = useContext(ShopContext);
-
-  if (!context) {
-    throw new Error("useShop must be used inside ShopProvider");
-  }
-
-  return context;
 }

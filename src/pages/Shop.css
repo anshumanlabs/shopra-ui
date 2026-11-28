@@ -331,6 +331,53 @@
 }
 
 /* =========================================
+   ERROR STATE
+========================================= */
+
+.error-state {
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  padding: 40px 16px;
+}
+
+.error-state h3 {
+  margin: 0;
+  color: #ef4444;
+}
+
+.error-state p {
+  color: var(--muted);
+  max-width: 400px;
+}
+
+.error-state .primary-btn {
+  padding: 12px 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 5px;
+  transition: all 0.3s ease;
+  border: none;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--purple);
+  color: white;
+}
+
+.error-state .primary-btn:hover {
+  background: #9333ea;
+  transform: translateY(-3px);
+}
+
+/* =========================================
    PAGINATION
 ========================================= */
 

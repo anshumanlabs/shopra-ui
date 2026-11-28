@@ -14,11 +14,7 @@ export const addressService = {
     return apiClient.get<SavedAddress[]>("/addresses", token);
   },
 
-  async save(
-    email: string,
-    address: ShippingAddress,
-    token?: string
-  ): Promise<SavedAddress> {
+  async save(email: string, address: ShippingAddress, token?: string): Promise<SavedAddress> {
     if (env.isLocal) {
       const addresses = storageService.get<SavedAddress[]>(getStorageKey(email), []);
 
@@ -46,9 +42,7 @@ export const addressService = {
     if (env.isLocal) {
       const addresses = storageService.get<SavedAddress[]>(getStorageKey(email), []);
 
-      const updated = addresses.map((item) =>
-        item.id === id ? { ...item, ...address } : item
-      );
+      const updated = addresses.map((item) => (item.id === id ? { ...item, ...address } : item));
 
       storageService.set(getStorageKey(email), updated);
 

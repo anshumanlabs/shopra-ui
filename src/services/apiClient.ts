@@ -2,6 +2,7 @@ import { env } from "../config/env";
 
 type RequestOptions = RequestInit & {
   token?: string;
+  skipAuthRefresh?: boolean;
 };
 
 export class ApiError extends Error {
@@ -14,6 +15,17 @@ export class ApiError extends Error {
     this.name = "ApiError";
     this.status = status;
     this.details = details;
+  }
+}
+
+export class NetworkError extends Error {
+  public readonly isOffline: boolean;
+
+  constructor(message: string, isOffline: boolean) {
+    super(message);
+
+    this.name = "NetworkError";
+    this.isOffline = isOffline;
   }
 }
 
@@ -47,8 +59,25 @@ async function readError(response: Response): Promise<ApiError> {
   return new ApiError(text, response.status);
 }
 
+let isOnline = true;
+
+function setOnline(status: boolean) {
+  if (status === isOnline) {
+    return;
+  }
+
+  isOnline = status;
+}
+
+window.addEventListener("online", () => setOnline(true));
+window.addEventListener("offline", () => setOnline(false));
+
 async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-  const { token, headers: suppliedHeaders, ...requestOptions } = options;
+  const { token, headers: suppliedHeaders, skipAuthRefresh, ...requestOptions } = options;
+
+  if (!isOnline) {
+    throw new NetworkError("You appear to be offline. Please check your connection.", true);
+  }
 
   const headers = new Headers(suppliedHeaders);
 
@@ -62,51 +91,78 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const response = await fetch(`${env.apiBaseUrl}${endpoint}`, {
-    ...requestOptions,
-    headers,
-  });
+  try {
+    const response = await fetch(`${env.apiBaseUrl}${endpoint}`, {
+      ...requestOptions,
+      headers,
+    });
 
-  if (!response.ok) {
-    throw await readError(response);
+    if (response.status === 401 && !skipAuthRefresh) {
+      // Token may have expired; let the caller handle refresh/logout.
+      throw new ApiError("Unauthorized", 401, await response.text());
+    }
+
+    if (!response.ok) {
+      throw await readError(response);
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
+    const contentType = response.headers.get("content-type") || "";
+
+    if (!contentType.includes("application/json")) {
+      return (await response.text()) as T;
+    }
+
+    return (await response.json()) as T;
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw err;
+    }
+
+    if (err instanceof TypeError) {
+      // Network failure (server down, CORS, DNS, etc.).
+      setOnline(false);
+      throw new NetworkError(
+        "Unable to reach the server. Please check your connection or try again later.",
+        false
+      );
+    }
+
+    throw err;
   }
-
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  const contentType = response.headers.get("content-type") || "";
-
-  if (!contentType.includes("application/json")) {
-    return (await response.text()) as T;
-  }
-
-  return (await response.json()) as T;
 }
 
 export const apiClient = {
-  get: <T>(url: string, token?: string) => request<T>(url, { method: "GET", token }),
+  get: <T>(url: string, token?: string, skipAuthRefresh = false) =>
+    request<T>(url, { method: "GET", token, skipAuthRefresh }),
 
-  post: <T>(url: string, body?: unknown, token?: string) =>
+  post: <T>(url: string, body?: unknown, token?: string, skipAuthRefresh = false) =>
     request<T>(url, {
       method: "POST",
       body: body === undefined ? undefined : JSON.stringify(body),
       token,
+      skipAuthRefresh,
     }),
 
-  put: <T>(url: string, body?: unknown, token?: string) =>
+  put: <T>(url: string, body?: unknown, token?: string, skipAuthRefresh = false) =>
     request<T>(url, {
       method: "PUT",
       body: body === undefined ? undefined : JSON.stringify(body),
       token,
+      skipAuthRefresh,
     }),
 
-  patch: <T>(url: string, body?: unknown, token?: string) =>
+  patch: <T>(url: string, body?: unknown, token?: string, skipAuthRefresh = false) =>
     request<T>(url, {
       method: "PATCH",
       body: body === undefined ? undefined : JSON.stringify(body),
       token,
+      skipAuthRefresh,
     }),
 
-  delete: (url: string, token?: string) => request<void>(url, { method: "DELETE", token }),
+  delete: (url: string, token?: string, skipAuthRefresh = false) =>
+    request<void>(url, { method: "DELETE", token, skipAuthRefresh }),
 };

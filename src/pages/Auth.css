@@ -263,3 +263,54 @@
   height: 56px;
   object-fit: contain;
 }
+
+/* PASSWORD REQUIREMENTS */
+
+.password-requirements {
+  margin-top: 8px;
+  padding: 10px 14px;
+  background: #191919;
+  border: 1px solid #303030;
+  border-radius: 5px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.requirement {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.requirement:last-child {
+  margin-bottom: 0;
+}
+
+.requirement .checkmark {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  background: #303030;
+  color: #888;
+}
+
+.requirement.met .checkmark {
+  background: var(--purple);
+  color: white;
+}
+
+.requirement span:last-child {
+  color: #aaa;
+}
+
+.requirement.met span:last-child {
+  color: #ccc;
+}

@@ -31,6 +31,7 @@ describe("orderService", () => {
           city: "Bengaluru",
           state: "Karnataka",
           pincode: "560001",
+          isDefault: true,
         },
       })
     ).rejects.toThrow("Local checkout must use the local order simulator");
@@ -49,6 +50,7 @@ describe("orderService", () => {
         city: "Bengaluru",
         state: "Karnataka",
         pincode: "560001",
+        isDefault: true,
       },
     };
 

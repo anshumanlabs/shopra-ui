@@ -236,130 +236,138 @@ function ProductResults({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let cancelled = false;
+  const fetchProducts = async () => {
+    await Promise.resolve();
 
-    const fetchProducts = async () => {
-      setLoading(true);
-      setError("");
+    setLoading(true);
+    setError("");
 
-      try {
-        const data = (await productService.getAll({
-          page: page - 1,
-          size: PAGE_SIZE,
-          category,
-          sortBy,
-          order,
-          minRating,
-          minPrice: minPrice === "" ? undefined : Number(minPrice),
-          maxPrice: maxPrice === "" ? undefined : Number(maxPrice),
-        })) as unknown;
+    try {
+      const data = (await productService.getAll({
+        page: page - 1,
+        size: PAGE_SIZE,
+        category,
+        sortBy,
+        order,
+        minRating,
+        minPrice: minPrice === "" ? undefined : Number(minPrice),
+        maxPrice: maxPrice === "" ? undefined : Number(maxPrice),
+        q: debouncedSearch || undefined,
+      })) as unknown;
 
-        if (cancelled) return;
+      const isArray = Array.isArray(data);
 
-        const isArray = Array.isArray(data);
+      let content: Product[];
+      let totalElementsVal: number;
+      let totalPagesVal: number;
 
-        let content: Product[];
-        let totalElementsVal: number;
-        let totalPagesVal: number;
+      if (isArray) {
+        const all = data as Product[];
 
-        if (isArray) {
-          const all = data as Product[];
+        totalElementsVal = all.length;
+        totalPagesVal = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
 
-          totalElementsVal = all.length;
-          totalPagesVal = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
+        content = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+      } else {
+        const pageData = data as PageResponse;
 
-          content = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-        } else {
-          const pageData = data as PageResponse;
-
-          content = pageData.content;
-          totalElementsVal = pageData.totalElements;
-          totalPagesVal = pageData.totalPages;
-        }
-
-        setTotalElements(totalElementsVal);
-        setTotalPages(totalPagesVal);
-        setProducts(content);
-      } catch (err) {
-        if (cancelled) return;
-
-        setError(err instanceof Error ? err.message : "Unable to load products.");
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        content = pageData.content;
+        totalElementsVal = pageData.totalElements;
+        totalPagesVal = pageData.totalPages;
       }
-    };
 
-    fetchProducts();
+      setTotalElements(totalElementsVal);
+      setTotalPages(totalPagesVal);
+      setProducts(content);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load products.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    return () => {
-      cancelled = true;
-    };
+  useEffect(() => {
+    queueMicrotask(() => fetchProducts().then(() => {}));
   }, [page, category, sortBy, order, minRating, minPrice, maxPrice, debouncedSearch]);
 
   return (
     <section className="shop-results">
-      {error && (
-        <div className="home-error" role="alert">
-          {error}
+      {error && loading === false && products.length === 0 ? (
+        <div className="error-state">
+          <h3>Something went wrong</h3>
+          <p>
+            {error.includes("offline") || error.includes("Unable to reach")
+              ? "We're unable to reach the server. Please check your connection and try again."
+              : "Something went wrong while loading products. Please try again later."}
+          </p>
+          <button
+            className="primary-btn"
+            onClick={() => {
+              setError("");
+              setLoading(true);
+              void fetchProducts();
+            }}
+          >
+            Try Again
+          </button>
         </div>
-      )}
-
-      <div className="results-heading">
-        <p>
-          Showing {loading ? 0 : products.length} of {totalElements} products
-        </p>
-      </div>
-
-      {loading ? (
-        <div className="products-grid" aria-busy="true">
-          {Array.from({ length: PAGE_SIZE }, (_, i) => (
-            <div key={i} className="product-skeleton" />
-          ))}
-        </div>
-      ) : products.length > 0 ? (
+      ) : (
         <>
-          <div className="products-grid">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
+          <div className="results-heading">
+            <p>
+              Showing {loading ? 0 : products.length} of {totalElements} products
+            </p>
           </div>
 
-          {totalPages > 1 && (
-            <div className="pagination">
-              <button disabled={page === 1} onClick={() => onPageChange(page - 1)}>
-                Previous
-              </button>
-
-              {Array.from({ length: totalPages }, (_, index) => (
-                <button
-                  key={index + 1}
-                  className={page === index + 1 ? "active" : ""}
-                  onClick={() => onPageChange(index + 1)}
-                  aria-label={`Page ${index + 1}`}
-                  aria-current={page === index + 1 ? "page" : undefined}
-                >
-                  {index + 1}
-                </button>
+          {loading ? (
+            <div className="products-grid" aria-busy="true">
+              {Array.from({ length: PAGE_SIZE }, (_, i) => (
+                <div key={i} className="product-skeleton" />
               ))}
+            </div>
+          ) : products.length > 0 ? (
+            <>
+              <div className="products-grid">
+                {products.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
 
-              <button disabled={page === totalPages} onClick={() => onPageChange(page + 1)}>
-                Next
+              {totalPages > 1 && (
+                <div className="pagination">
+                  <button disabled={page === 1} onClick={() => onPageChange(page - 1)}>
+                    Previous
+                  </button>
+
+                  {Array.from({ length: totalPages }, (_, index) => (
+                    <button
+                      key={index + 1}
+                      className={page === index + 1 ? "active" : ""}
+                      onClick={() => onPageChange(index + 1)}
+                      aria-label={`Page ${index + 1}`}
+                      aria-current={page === index + 1 ? "page" : undefined}
+                    >
+                      {index + 1}
+                    </button>
+                  ))}
+
+                  <button disabled={page === totalPages} onClick={() => onPageChange(page + 1)}>
+                    Next
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="empty-state">
+              <h2>No products found</h2>
+              <p>Try changing your search or filters.</p>
+
+              <button className="primary-btn" onClick={clearFilters}>
+                Clear Filters
               </button>
             </div>
           )}
         </>
-      ) : (
-        <div className="empty-state">
-          <h2>No products found</h2>
-          <p>Try changing your search or filters.</p>
-
-          <button className="primary-btn" onClick={clearFilters}>
-            Clear Filters
-          </button>
-        </div>
       )}
     </section>
   );
