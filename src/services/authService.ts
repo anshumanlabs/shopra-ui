@@ -106,6 +106,13 @@ async function apiRequest(
   return data as AuthResponse;
 }
 
+interface RefreshTokenResponse {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: string;
+  expiresIn: number;
+}
+
 export const authService = {
   async register(request: RegisterRequest): Promise<AuthResponse> {
     if (!env.useLocalStorage) {
@@ -160,5 +167,84 @@ export const authService = {
     }
 
     return createAuthResponse(user);
+  },
+
+  async refresh(refreshToken: string): Promise<RefreshTokenResponse> {
+    const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(refreshToken),
+    });
+
+    const data: unknown = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      const errorData = data as {
+        message?: string;
+        error?: string;
+      } | null;
+
+      throw new Error(
+        errorData?.message || errorData?.error || `Request failed with status ${response.status}`
+      );
+    }
+
+    return data as RefreshTokenResponse;
+  },
+
+  async forgotPassword(email: string): Promise<void> {
+    if (env.useLocalStorage) {
+      return;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email }),
+    });
+
+    const data: unknown = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      const errorData = data as {
+        message?: string;
+        error?: string;
+      } | null;
+
+      throw new Error(
+        errorData?.message || errorData?.error || `Request failed with status ${response.status}`
+      );
+    }
+  },
+
+  async resetPassword(email: string, newPassword: string): Promise<void> {
+    if (env.useLocalStorage) {
+      return;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email, newPassword }),
+    });
+
+    const data: unknown = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      const errorData = data as {
+        message?: string;
+        error?: string;
+      } | null;
+
+      throw new Error(
+        errorData?.message || errorData?.error || `Request failed with status ${response.status}`
+      );
+    }
   },
 };

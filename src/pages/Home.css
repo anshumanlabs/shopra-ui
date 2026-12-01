@@ -137,3 +137,32 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================
+   ERROR STATE
+========================================= */
+
+.error-state {
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  padding: 40px 16px;
+}
+
+.error-state h3 {
+  margin: 0;
+  color: #ef4444;
+}
+
+.error-state p {
+  color: var(--muted);
+  max-width: 400px;
+}
+
+.error-state .primary-btn {
+  cursor: pointer;
+}

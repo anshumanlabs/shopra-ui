@@ -14,11 +14,7 @@ export const addressService = {
     return apiClient.get<SavedAddress[]>("/addresses", token);
   },
 
-  async save(
-    email: string,
-    address: ShippingAddress,
-    token?: string
-  ): Promise<SavedAddress[] | SavedAddress> {
+  async save(email: string, address: ShippingAddress, token?: string): Promise<SavedAddress> {
     if (env.isLocal) {
       const addresses = storageService.get<SavedAddress[]>(getStorageKey(email), []);
 
@@ -31,26 +27,37 @@ export const addressService = {
       const updated = [...addresses, newAddress];
 
       storageService.set(getStorageKey(email), updated);
-      return updated;
+      return newAddress;
     }
 
     return apiClient.post<SavedAddress>("/addresses", address, token);
   },
 
-  async update(email: string, id: string, address: Partial<ShippingAddress>, token?: string) {
+  async update(
+    email: string,
+    id: string,
+    address: Partial<ShippingAddress>,
+    token?: string
+  ): Promise<SavedAddress> {
     if (env.isLocal) {
       const addresses = storageService.get<SavedAddress[]>(getStorageKey(email), []);
 
       const updated = addresses.map((item) => (item.id === id ? { ...item, ...address } : item));
 
       storageService.set(getStorageKey(email), updated);
-      return updated;
+
+      const found = updated.find((item) => item.id === id);
+      if (!found) {
+        throw new Error("Address not found");
+      }
+
+      return found;
     }
 
     return apiClient.put<SavedAddress>(`/addresses/${id}`, address, token);
   },
 
-  async delete(email: string, id: string, token?: string) {
+  async delete(email: string, id: string, token?: string): Promise<void> {
     if (env.isLocal) {
       const addresses = storageService.get<SavedAddress[]>(getStorageKey(email), []);
 
@@ -61,7 +68,7 @@ export const addressService = {
       }
 
       storageService.set(getStorageKey(email), updated);
-      return updated;
+      return;
     }
 
     return apiClient.delete(`/addresses/${id}`, token);

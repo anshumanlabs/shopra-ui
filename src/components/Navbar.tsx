@@ -1,15 +1,16 @@
 import { useState } from "react";
-import { Search, ShoppingBag, Heart, Menu, X, UserRound } from "lucide-react";
+import { Search, ShoppingBag, Heart, Menu, X, UserRound, LogOut } from "lucide-react";
 
-import { Link, NavLink } from "react-router-dom";
-import { useShop } from "../context/ShopContext";
-import { useAuth } from "../context/AuthContext";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useShop } from "../context/useShop";
+import { useAuth } from "../context/useAuth";
 import "./Navbar.css";
 
 function Navbar() {
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
 
   const { cart, wishlist } = useShop();
 
@@ -59,6 +60,19 @@ function Navbar() {
             <ShoppingBag />
             {cart.length > 0 && <span className="icon-count">{cart.length}</span>}
           </Link>
+
+          {isAuthenticated && (
+            <button
+              className="icon-link"
+              aria-label="Logout"
+              onClick={() => {
+                logout();
+                navigate("/");
+              }}
+            >
+              <LogOut size={20} />
+            </button>
+          )}
         </div>
 
         <button
@@ -77,7 +91,7 @@ function Navbar() {
             e.preventDefault();
             const form = e.currentTarget;
             const query = new FormData(form).get("search");
-            window.location.href = `/shop?search=${encodeURIComponent(String(query))}`;
+            navigate(`/shop?search=${encodeURIComponent(String(query))}`);
           }}
         >
           <input name="search" placeholder="Search products..." autoFocus />

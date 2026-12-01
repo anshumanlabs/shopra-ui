@@ -1,18 +1,29 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { Trash2, AlertTriangle } from "lucide-react";
+
+import { useAuth } from "../context/useAuth";
 import type { Order } from "../types/orders";
 import { orderService } from "../services/orderService";
 import "./OrderDetail.css";
 import { getProductImage } from "../utils/images";
 
-const trackingSteps = ["PLACED", "PROCESSING", "SHIPPED", "DELIVERED"];
+const trackingSteps = ["PENDING_PAYMENT", "PROCESSING", "SHIPPED", "DELIVERED"];
 
 function OrderDetails() {
   const { orderId } = useParams();
+  const { accessToken } = useAuth();
+  const navigate = useNavigate();
 
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+
+  const dismissCancelError = () => {
+    setCancelError("");
+  };
 
   useEffect(() => {
     let active = true;
@@ -23,7 +34,7 @@ function OrderDetails() {
           throw new Error("Invalid order ID");
         }
 
-        const result = await orderService.getById(orderId);
+        const result = await orderService.getById(orderId, accessToken ?? undefined);
 
         if (!result) {
           throw new Error("Order not found");
@@ -48,9 +59,40 @@ function OrderDetails() {
     return () => {
       active = false;
     };
-  }, [orderId]);
+  }, [orderId, accessToken]);
 
-  if (loading) return <p>Loading order...</p>;
+  const handleCancel = async () => {
+    if (!orderId) return;
+
+    if (
+      !window.confirm(
+        "Are you sure you want to cancel this order? Items will be returned to stock."
+      )
+    ) {
+      return;
+    }
+
+    setCancelling(true);
+    setCancelError("");
+
+    try {
+      await orderService.cancel(orderId, accessToken ?? undefined);
+      navigate("/orders");
+    } catch (err) {
+      setCancelError(err instanceof Error ? err.message : "Unable to cancel order.");
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  const canCancel =
+    order &&
+    (order.orderStatus === "PENDING_PAYMENT" || order.orderStatus === "PROCESSING") &&
+    order.paymentStatus !== "FAILED";
+
+  if (loading) {
+    return <p>Loading order...</p>;
+  }
 
   if (error || !order) {
     return (
@@ -76,11 +118,20 @@ function OrderDetails() {
         ) : (
           <ol>
             {trackingSteps.map((step, index) => (
-              <li key={step} className={index <= currentStep ? "completed" : ""}>
-                {step}
+              <li
+                key={step}
+                className={currentStep >= 0 && index <= currentStep ? "completed" : ""}
+              >
+                {step.replaceAll("_", " ")}
               </li>
             ))}
           </ol>
+        )}
+
+        {order.paymentStatus === "PENDING" && <p>Payment is awaiting confirmation.</p>}
+
+        {order.paymentStatus === "FAILED" && (
+          <p>Payment failed. This order has not entered processing.</p>
         )}
       </section>
 
@@ -115,6 +166,22 @@ function OrderDetails() {
         <p>Status: {order.paymentStatus}</p>
         <h3>Total: ₹{order.total.toLocaleString("en-IN")}</h3>
       </section>
+
+      {cancelError && (
+        <div className="cancel-error" role="alert">
+          <AlertTriangle size={16} /> {cancelError}
+          <button type="button" onClick={dismissCancelError} aria-label="Dismiss">
+            ✕
+          </button>
+        </div>
+      )}
+
+      {canCancel && (
+        <button className="cancel-btn" disabled={cancelling} onClick={handleCancel}>
+          {cancelling ? "Cancelling..." : "Cancel Order"}
+          <Trash2 size={16} />
+        </button>
+      )}
 
       <Link to="/orders">Back to My Orders</Link>
     </main>

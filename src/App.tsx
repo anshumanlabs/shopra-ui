@@ -30,6 +30,8 @@ const Orders = lazy(() => import("./pages/Orders"));
 
 const OrderDetails = lazy(() => import("./pages/OrderDetails"));
 
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+
 function App() {
   return (
     <AuthProvider>
@@ -48,6 +50,7 @@ function App() {
 
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
 
               <Route element={<ProtectedRoute />}>
                 <Route path="/profile" element={<Profile />} />

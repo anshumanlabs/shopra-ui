@@ -28,9 +28,12 @@ export interface AuthResponse {
 export interface AuthContextType {
   user: AuthUser | null;
   accessToken: string | null;
+  refreshToken: string | null;
   isAuthenticated: boolean;
   loading: boolean;
+  refreshing: boolean;
   login: (request: LoginRequest) => Promise<void>;
   signup: (request: RegisterRequest) => Promise<void>;
   logout: () => void;
+  refreshAuthToken: () => Promise<boolean>;
 }

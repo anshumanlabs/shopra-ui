@@ -14,35 +14,26 @@ import {
 } from "lucide-react";
 import { Button } from "@mui/material";
 
-import { useAuth } from "../context/AuthContext";
-import type { ShippingAddress } from "../types/orders";
+import { useAuth } from "../context/useAuth";
+import type { ShippingAddress, SavedAddress } from "../types/orders";
+import { addressService } from "../services/addressService";
+import ErrorBanner from "../components/ErrorBanner";
+import { NetworkError } from "../services/apiClient";
 import "./Profile.css";
 
-type SavedAddress = ShippingAddress & {
-  id: string;
-  isDefault: boolean;
-};
-
 function Profile() {
-  const { user, logout } = useAuth();
+  const { user, logout, accessToken } = useAuth();
   const navigate = useNavigate();
 
-  const storageKey = user ? `shopra_addresses_${user.email}` : "shopra_addresses_guest";
-
-  const [addresses, setAddresses] = useState<SavedAddress[]>(() => {
-    if (!user) return [];
-
-    try {
-      const saved = localStorage.getItem(`shopra_addresses_${user.email}`);
-
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
+  const [addresses, setAddresses] = useState<SavedAddress[]>([]);
+  const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState("");
+
+  const dismissError = () => {
+    setProfileError("");
+  };
 
   const initialAddress: ShippingAddress = {
     fullName: user?.name ?? "",
@@ -52,13 +43,30 @@ function Profile() {
     city: "",
     state: "",
     pincode: "",
+    isDefault: false,
   };
 
   const [form, setForm] = useState<ShippingAddress>(initialAddress);
 
+  const loadAddresses = async () => {
+    await Promise.resolve();
+
+    if (!user) return;
+
+    setLoading(true);
+    try {
+      const data = await addressService.getAll(user.email, accessToken ?? undefined);
+      setAddresses(data);
+    } catch {
+      setAddresses([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify(addresses));
-  }, [addresses, storageKey]);
+    queueMicrotask(() => loadAddresses());
+  }, [user, accessToken]);
 
   const handleLogout = () => {
     logout();
@@ -78,7 +86,7 @@ function Profile() {
     }));
   };
 
-  const handleSaveAddress = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSaveAddress = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const cleanedAddress: ShippingAddress = {
@@ -89,6 +97,7 @@ function Profile() {
       city: form.city.trim(),
       state: form.state.trim(),
       pincode: form.pincode.trim(),
+      isDefault: form.isDefault,
     };
 
     if (!/^[6-9]\d{9}$/.test(cleanedAddress.phone)) {
@@ -101,66 +110,103 @@ function Profile() {
       return;
     }
 
-    if (editingId) {
-      setAddresses((previous) =>
-        previous.map((item) => (item.id === editingId ? { ...item, ...cleanedAddress } : item))
-      );
-    } else {
-      const newAddress: SavedAddress = {
-        ...cleanedAddress,
-        id: crypto.randomUUID(),
-        isDefault: addresses.length === 0,
-      };
+    setLoading(true);
+    try {
+      if (editingId) {
+        await addressService.update(
+          user!.email,
+          editingId,
+          cleanedAddress,
+          accessToken ?? undefined
+        );
+      } else {
+        await addressService.save(user!.email, cleanedAddress, accessToken ?? undefined);
+      }
 
-      setAddresses((previous) => [...previous, newAddress]);
+      await loadAddresses();
+      resetForm();
+    } catch (err) {
+      if (err instanceof NetworkError) {
+        setProfileError(err.message);
+      } else if (err instanceof Error) {
+        setProfileError(err.message);
+      } else {
+        setProfileError("Failed to save address.");
+      }
+    } finally {
+      setLoading(false);
     }
-
-    resetForm();
   };
 
   const handleEdit = (address: SavedAddress) => {
     const { id, ...addressDetails } = address;
 
-    setForm(addressDetails);
+    setForm({ ...addressDetails, isDefault: false });
     setEditingId(id);
     setShowForm(true);
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (!window.confirm("Are you sure you want to delete this address?")) {
       return;
     }
 
-    setAddresses((previous) => {
-      const updated = previous.filter((item) => item.id !== id);
-
-      if (updated.length > 0 && !updated.some((item) => item.isDefault)) {
-        updated[0] = { ...updated[0], isDefault: true };
+    setLoading(true);
+    try {
+      await addressService.delete(user!.email, id, accessToken ?? undefined);
+      await loadAddresses();
+    } catch (err) {
+      if (err instanceof NetworkError) {
+        setProfileError(err.message);
+      } else if (err instanceof Error) {
+        setProfileError(err.message);
+      } else {
+        setProfileError("Failed to delete address.");
       }
-
-      return updated;
-    });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleSetDefault = (id: string) => {
-    setAddresses((previous) =>
-      previous.map((item) => ({
-        ...item,
-        isDefault: item.id === id,
-      }))
-    );
+  const handleSetDefault = async (id: string) => {
+    setLoading(true);
+    try {
+      await addressService.update(user!.email, id, { isDefault: true }, accessToken ?? undefined);
+      await loadAddresses();
+    } catch (err) {
+      if (err instanceof NetworkError) {
+        setProfileError(err.message);
+      } else if (err instanceof Error) {
+        setProfileError(err.message);
+      } else {
+        setProfileError("Failed to set default address.");
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (!user) return null;
 
   return (
     <main className="profile-page">
+      {profileError && (
+        <ErrorBanner
+          message={profileError}
+          onDismiss={dismissError}
+          offline={
+            profileError.includes("offline") ||
+            profileError.includes("Unable to reach") ||
+            profileError.includes("ERR_CONNECTION_REFUSED")
+          }
+        />
+      )}
+
       <div className="profile-header">
         <span className="auth-tag">MY ACCOUNT</span>
         <h1>
           Welcome, <span>{user.name}</span>
         </h1>
-        <p>Manage your SHOPRA account and shopping activity.</p>
       </div>
 
       <div className="profile-grid">
@@ -170,7 +216,6 @@ function Profile() {
             <UserRound size={35} />
           </div>
 
-          <h2>{user.name}</h2>
           <span className="profile-role">{user.role}</span>
 
           <div className="profile-detail">
@@ -257,7 +302,7 @@ function Profile() {
 
                   <input
                     type={field === "email" ? "email" : "text"}
-                    value={form[field]}
+                    value={String(form[field as keyof ShippingAddress])}
                     onChange={(event) => handleChange(field, event.target.value)}
                     placeholder={`Enter ${label.toLowerCase()}`}
                     required
@@ -273,7 +318,7 @@ function Profile() {
                 Cancel
               </Button>
 
-              <Button type="submit" variant="contained">
+              <Button type="submit" variant="contained" disabled={loading}>
                 {editingId ? "Update Address" : "Save Address"}
               </Button>
             </div>
@@ -281,7 +326,12 @@ function Profile() {
         )}
 
         {/* SAVED ADDRESSES */}
-        {addresses.length === 0 ? (
+        {loading && addresses.length === 0 ? (
+          <div className="address-empty">
+            <MapPin size={42} />
+            <h3>Loading addresses...</h3>
+          </div>
+        ) : addresses.length === 0 ? (
           <div className="address-empty">
             <MapPin size={42} />
             <h3>No saved addresses</h3>
