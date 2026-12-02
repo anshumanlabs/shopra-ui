@@ -176,14 +176,17 @@ function OrderDetails() {
         </div>
       )}
 
-      {canCancel && (
-        <button className="cancel-btn" disabled={cancelling} onClick={handleCancel}>
-          {cancelling ? "Cancelling..." : "Cancel Order"}
-          <Trash2 size={16} />
-        </button>
-      )}
-
-      <Link to="/orders">Back to My Orders</Link>
+      <div className="order-actions">
+        {canCancel && (
+          <button className="cancel-btn" disabled={cancelling} onClick={handleCancel}>
+            {cancelling ? "Cancelling..." : "Cancel Order"}
+            <Trash2 size={16} />
+          </button>
+        )}
+        <Link to="/orders" className="back-btn">
+          Back to My Orders
+        </Link>
+      </div>
     </main>
   );
 }

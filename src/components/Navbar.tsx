@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, ShoppingBag, Heart, Menu, X, UserRound, LogOut } from "lucide-react";
+import { Search, ShoppingBag, Heart, Menu, X, UserRound} from "lucide-react";
 
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useShop } from "../context/useShop";
@@ -10,7 +10,7 @@ function Navbar() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated } = useAuth();
 
   const { cart, wishlist } = useShop();
 
@@ -60,19 +60,6 @@ function Navbar() {
             <ShoppingBag />
             {cart.length > 0 && <span className="icon-count">{cart.length}</span>}
           </Link>
-
-          {isAuthenticated && (
-            <button
-              className="icon-link"
-              aria-label="Logout"
-              onClick={() => {
-                logout();
-                navigate("/");
-              }}
-            >
-              <LogOut size={20} />
-            </button>
-          )}
         </div>
 
         <button

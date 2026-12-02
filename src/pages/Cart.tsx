@@ -70,7 +70,7 @@ function Cart() {
 
   const handleProceedToCheckout = async () => {
     if (!user) {
-      setCheckoutError("Please log in to proceed to checkout.");
+      navigate("/login?redirect=/cart");
       return;
     }
 
