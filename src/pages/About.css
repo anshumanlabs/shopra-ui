@@ -23,7 +23,7 @@
 }
 
 .about-hero-content h1 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: clamp(44px, 5.5vw, 76px);
   line-height: 1.08;
   letter-spacing: -3px;
@@ -202,7 +202,7 @@
 }
 
 .about-story-content h2 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: clamp(36px, 4vw, 55px);
   line-height: 1.2;
   letter-spacing: -2px;
@@ -234,7 +234,7 @@
 }
 
 .about-values-heading h2 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 43px;
   margin-top: 12px;
 }
@@ -282,7 +282,7 @@
 
 .about-value-card h3 {
   margin-top: 25px;
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 18px;
 }
 
@@ -311,7 +311,7 @@
 }
 
 .about-cta h2 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: clamp(40px, 5vw, 65px);
   line-height: 1.15;
   margin-top: 22px;

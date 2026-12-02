@@ -16,7 +16,7 @@
 }
 
 .contact-hero h1 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: clamp(48px, 6vw, 75px);
   line-height: 1.08;
   letter-spacing: -3px;
@@ -70,7 +70,7 @@
 
 .contact-info h2,
 .contact-form-wrapper h2 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 42px;
   letter-spacing: -1.5px;
   line-height: 1.2;
@@ -111,7 +111,7 @@
 }
 
 .contact-info-item h3 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 15px;
 }
 
@@ -319,7 +319,7 @@
 }
 
 .contact-faq-heading h2 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: clamp(28px, 4vw, 43px);
   margin-top: 15px;
 }

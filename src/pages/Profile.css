@@ -9,7 +9,7 @@
 }
 
 .profile-header h1 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: clamp(35px, 5vw, 52px);
   margin: 15px 0;
 }
@@ -62,7 +62,7 @@
 }
 
 .profile-card h2 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   margin-bottom: 10px;
 }
 

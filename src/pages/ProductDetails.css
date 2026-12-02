@@ -45,7 +45,7 @@
 }
 
 .product-details-content h1 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: clamp(32px, 4vw, 48px);
   line-height: 1.15;
   margin: 15px 0 20px;
@@ -269,7 +269,7 @@
 }
 
 .reviews-heading h2 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: clamp(27px, 3vw, 36px);
   margin: 10px 0;
 }
@@ -316,7 +316,7 @@
 
 .rating-overview > strong {
   font-size: 55px;
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
 }
 
 .rating-overview-stars,
@@ -395,7 +395,7 @@
 }
 
 .write-review-heading h3 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 21px;
   margin-bottom: 8px;
 }
@@ -609,7 +609,7 @@
 }
 
 .customer-reviews-heading h3 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 21px;
 }
 
@@ -727,7 +727,7 @@
 }
 
 .no-reviews h3 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 18px;
   margin-bottom: 9px;
 }
@@ -856,7 +856,7 @@
 
 .product-information-card h2,
 .seller-information-card h2 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 23px;
   font-weight: 700;
   color: var(--text);

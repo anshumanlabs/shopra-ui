@@ -25,7 +25,7 @@
 }
 
 .shop-heading h1 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: clamp(38px, 5vw, 58px);
   margin: 15px 0;
   line-height: 1.2;
@@ -163,7 +163,7 @@
 }
 
 .shop-sidebar h3 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   margin: 0;
 }
 

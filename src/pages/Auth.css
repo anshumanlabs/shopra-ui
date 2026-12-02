@@ -22,7 +22,7 @@
 
 .auth-logo {
   display: inline-block;
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 29px;
   font-weight: 800;
   letter-spacing: -1.5px;
@@ -45,7 +45,7 @@
 }
 
 .auth-heading h1 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 34px;
   line-height: 1.2;
   margin: 13px 0;

@@ -33,7 +33,7 @@
 }
 
 .hero h1 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: clamp(65px, 8vw, 110px);
   line-height: 0.98;
   letter-spacing: -6px;
@@ -112,7 +112,7 @@
 
 .hero-stats h3 {
   font-size: 25px;
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   margin-bottom: 5px;
 }
 
@@ -191,7 +191,7 @@
 
 .image-label h3 {
   color: white;
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 30px;
   margin-top: 8px;
 }

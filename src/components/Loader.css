@@ -10,7 +10,7 @@
   background: radial-gradient(ellipse at center, rgba(168, 85, 247, 0.1), transparent 45%), #080808;
   color: #fff;
   overflow: hidden;
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
 }
 
 .loader-visual {

@@ -27,7 +27,7 @@
 }
 
 .category-item h3 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 23px;
 }
 
@@ -89,7 +89,7 @@
 }
 
 .section-heading h2 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: clamp(32px, 4vw, 48px);
   margin-top: 12px;
 }
