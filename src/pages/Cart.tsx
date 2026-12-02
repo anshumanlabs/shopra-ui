@@ -316,8 +316,9 @@ function Cart() {
 
             {checkoutError && (
               <ErrorBanner
+                isOpen={!!checkoutError}
+                onClose={dismissError}
                 message={checkoutError}
-                onDismiss={dismissError}
                 offline={
                   checkoutError.includes("offline") || checkoutError.includes("Unable to reach")
                 }

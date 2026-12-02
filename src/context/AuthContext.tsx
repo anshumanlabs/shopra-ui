@@ -1,140 +1,180 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 
 import { authService } from "../services/authService";
 import { apiClient } from "../services/apiClient";
 
+import { AuthContextObject as AuthContext } from "./authContextObject";
+
 import {
-  AuthContextObject as AuthContext,
-  TOKEN_KEY,
-  USER_KEY,
-  REFRESH_TOKEN_KEY,
-  SESSION_TOKEN_KEY,
-  SESSION_USER_KEY,
-  SESSION_REFRESH_TOKEN_KEY,
-} from "./authContextObject";
+  loadSession,
+  saveSession,
+  clearSession,
+  isAccessTokenValid,
+  isAccessTokenNearExpiry,
+  isRefreshTokenValid,
+} from "../utils/tokenStorage";
+
+import { migrateLegacyTokens } from "../utils/migrateTokens";
 
 import type { AuthUser, LoginRequest, RegisterRequest } from "../types/auth";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(() => {
-    const savedUser = localStorage.getItem(USER_KEY) || sessionStorage.getItem(SESSION_USER_KEY);
-    return savedUser ? (JSON.parse(savedUser) as AuthUser) : null;
-  });
+  migrateLegacyTokens();
+  const initialSession = loadSession();
 
-  const [accessToken, setAccessToken] = useState<string | null>(() => {
-    return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(SESSION_TOKEN_KEY);
-  });
-
-  const [refreshTokenValue, setRefreshTokenValue] = useState<string | null>(() => {
-    return (
-      localStorage.getItem(REFRESH_TOKEN_KEY) || sessionStorage.getItem(SESSION_REFRESH_TOKEN_KEY)
-    );
-  });
+  const [user, setUser] = useState<AuthUser | null>(initialSession.user);
+  const [accessToken, setAccessToken] = useState<string | null>(initialSession.accessToken);
+  const [refreshTokenValue, setRefreshTokenValue] = useState<string | null>(
+    initialSession.refreshToken
+  );
+  const [accessTokenExpiry, setAccessTokenExpiry] = useState<number | null>(
+    initialSession.accessTokenExpiry
+  );
+  const [refreshTokenExpiry, setRefreshTokenExpiry] = useState<number | null>(
+    initialSession.refreshTokenExpiry
+  );
 
   const [loading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshPromise, setRefreshPromise] = useState<Promise<boolean> | null>(null);
 
-  const clearSession = () => {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
+  const isAuthenticated = Boolean(accessToken && user && isAccessTokenValid(accessTokenExpiry));
 
-    sessionStorage.removeItem(SESSION_TOKEN_KEY);
-    sessionStorage.removeItem(SESSION_USER_KEY);
-    sessionStorage.removeItem(SESSION_REFRESH_TOKEN_KEY);
-
+  const clearSessionState = useCallback(() => {
+    clearSession();
     setAccessToken(null);
     setRefreshTokenValue(null);
+    setAccessTokenExpiry(null);
+    setRefreshTokenExpiry(null);
     setUser(null);
-  };
+    setRefreshPromise(null);
+  }, []);
 
-  const saveSession = (
-    accessToken: string,
-    refreshToken: string | null,
-    authenticatedUser: AuthUser,
-    rememberMe: boolean
-  ) => {
-    clearSession();
-
-    const storage = rememberMe ? localStorage : sessionStorage;
-
-    const tokenKey = rememberMe ? TOKEN_KEY : SESSION_TOKEN_KEY;
-    const userKey = rememberMe ? USER_KEY : SESSION_USER_KEY;
-    const refreshKey = rememberMe ? REFRESH_TOKEN_KEY : SESSION_REFRESH_TOKEN_KEY;
-
-    storage.setItem(tokenKey, accessToken);
-    storage.setItem(userKey, JSON.stringify(authenticatedUser));
-    if (refreshToken) {
-      storage.setItem(refreshKey, refreshToken);
+  const handleTokenRefresh = useCallback(async (): Promise<boolean> => {
+    if (refreshPromise) {
+      return refreshPromise;
     }
 
-    setAccessToken(accessToken);
-    setRefreshTokenValue(refreshToken ?? null);
-    setUser(authenticatedUser);
-  };
+    const currentRefreshToken = refreshTokenValue;
+    const currentRefreshTokenExpiry = refreshTokenExpiry;
 
-  const refreshAuthToken = async (): Promise<boolean> => {
-    if (refreshing) {
-      return false;
-    }
-
-    if (!refreshTokenValue) {
+    if (!currentRefreshToken || !isRefreshTokenValid(currentRefreshTokenExpiry)) {
+      clearSessionState();
       return false;
     }
 
     setRefreshing(true);
 
-    try {
-      const response = await authService.refresh(refreshTokenValue);
+    const promise = (async () => {
+      try {
+        const response = await authService.refresh(currentRefreshToken);
 
-      const data = response as {
-        accessToken?: string;
-        refreshToken?: string;
-        expiresIn?: number;
-      };
+        const data = response as {
+          accessToken: string;
+          refreshToken: string;
+          expiresIn: number;
+          refreshTokenExpiresIn?: number;
+        };
 
-      if (data.accessToken) {
-        saveSession(data.accessToken, data.refreshToken ?? null, null as unknown as AuthUser, true);
+        if (!data.accessToken) {
+          clearSessionState();
+          return false;
+        }
+
+        saveSession(
+          data.accessToken,
+          data.refreshToken,
+          user!,
+          data.expiresIn,
+          data.refreshTokenExpiresIn
+        );
+
+        setAccessToken(data.accessToken);
+        setRefreshTokenValue(data.refreshToken);
+        const now = Date.now();
+        setAccessTokenExpiry(now + data.expiresIn * 1000);
+        setRefreshTokenExpiry(now + (data.refreshTokenExpiresIn ?? data.expiresIn * 7) * 1000);
+
         return true;
+      } catch {
+        clearSessionState();
+        return false;
+      } finally {
+        setRefreshing(false);
+        setRefreshPromise(null);
+      }
+    })();
+
+    setRefreshPromise(promise);
+    return promise;
+  }, [refreshTokenValue, refreshTokenExpiry, user, refreshPromise, clearSessionState]);
+
+  const saveSessionState = useCallback(
+    (
+      newAccessToken: string,
+      newRefreshToken: string | null,
+      authenticatedUser: AuthUser,
+      expiresIn: number,
+      refreshTokenExpiresIn?: number
+    ) => {
+      saveSession(
+        newAccessToken,
+        newRefreshToken,
+        authenticatedUser,
+        expiresIn,
+        refreshTokenExpiresIn
+      );
+      setAccessToken(newAccessToken);
+      setRefreshTokenValue(newRefreshToken ?? null);
+      const now = Date.now();
+      setAccessTokenExpiry(now + expiresIn * 1000);
+      setRefreshTokenExpiry(now + (refreshTokenExpiresIn ?? expiresIn * 7) * 1000);
+      setUser(authenticatedUser);
+    },
+    []
+  );
+
+  const login = useCallback(
+    async (request: LoginRequest) => {
+      const response = await authService.login(request);
+
+      if (!response.accessToken || !response.user) {
+        throw new Error("Invalid login response from server.");
       }
 
-      return false;
-    } catch {
-      clearSession();
-      return false;
-    } finally {
-      setRefreshing(false);
-    }
-  };
-
-  const login = async (request: LoginRequest) => {
-    const response = await authService.login(request);
-
-    if (!response.accessToken || !response.user) {
-      throw new Error("Invalid login response from server.");
-    }
-
-    saveSession(
-      response.accessToken,
-      response.refreshToken ?? null,
-      response.user,
-      request.rememberMe
-    );
-  };
-
-  const signup = async (request: RegisterRequest) => {
-    const response = await authService.register(request);
-
-    if (!response.accessToken || !response.user) {
-      throw new Error(
-        "Registration succeeded, but the server did not return an authentication token and user."
+      saveSessionState(
+        response.accessToken,
+        response.refreshToken ?? null,
+        response.user,
+        response.expiresIn,
+        (response as { refreshTokenExpiresIn?: number }).refreshTokenExpiresIn
       );
-    }
+    },
+    [saveSessionState]
+  );
 
-    saveSession(response.accessToken, response.refreshToken ?? null, response.user, true);
-  };
+  const signup = useCallback(
+    async (request: RegisterRequest) => {
+      const response = await authService.register(request);
 
-  const logout = async () => {
+      if (!response.accessToken || !response.user) {
+        throw new Error(
+          "Registration succeeded, but the server did not return an authentication token and user."
+        );
+      }
+
+      saveSessionState(
+        response.accessToken,
+        response.refreshToken ?? null,
+        response.user,
+        response.expiresIn,
+        (response as { refreshTokenExpiresIn?: number }).refreshTokenExpiresIn
+      );
+    },
+    [saveSessionState]
+  );
+
+  const logout = useCallback(async () => {
     if (accessToken) {
       try {
         await apiClient.post("/auth/logout", {}, accessToken, true);
@@ -142,9 +182,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Ignore backend logout failures; local cleanup still happens.
       }
     }
+    clearSessionState();
+  }, [accessToken, clearSessionState]);
 
-    clearSession();
-  };
+  const maybeRefreshToken = useCallback(async (): Promise<boolean> => {
+    if (!accessToken || !isAccessTokenNearExpiry(accessTokenExpiry)) {
+      return true;
+    }
+    return handleTokenRefresh();
+  }, [accessToken, accessTokenExpiry, handleTokenRefresh]);
 
   return (
     <AuthContext.Provider
@@ -152,13 +198,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         accessToken,
         refreshToken: refreshTokenValue,
-        isAuthenticated: Boolean(accessToken && user),
+        isAuthenticated,
         loading,
-        refreshing: refreshing,
+        refreshing,
         login,
         signup,
         logout,
-        refreshAuthToken,
+        refreshAuthToken: handleTokenRefresh,
+        maybeRefreshToken,
       }}
     >
       {children}

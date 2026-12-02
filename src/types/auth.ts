@@ -36,4 +36,5 @@ export interface AuthContextType {
   signup: (request: RegisterRequest) => Promise<void>;
   logout: () => void;
   refreshAuthToken: () => Promise<boolean>;
+  maybeRefreshToken: () => Promise<boolean>;
 }

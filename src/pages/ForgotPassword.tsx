@@ -29,6 +29,11 @@ function ForgotPassword() {
       return;
     }
 
+    if (newPassword.length > 12) {
+      setError("Password must be at most 12 characters.");
+      return;
+    }
+
     if (!/[A-Z]/.test(newPassword)) {
       setError("Password must contain at least one uppercase letter.");
       return;
@@ -150,9 +155,9 @@ function ForgotPassword() {
           </div>
 
           <div className="password-requirements">
-            <div className={`requirement ${newPassword.length >= 8 ? "met" : ""}`}>
-              <span className="checkmark">{newPassword.length >= 8 ? "✓" : "○"}</span>
-              <span>At least 8 characters</span>
+            <div className={`requirement ${newPassword.length >= 8 && newPassword.length <= 12 ? "met" : ""}`}>
+              <span className="checkmark">{newPassword.length >= 8 && newPassword.length <= 12 ? "✓" : "○"}</span>
+              <span>8-12 characters</span>
             </div>
             <div className={`requirement ${/[A-Z]/.test(newPassword) ? "met" : ""}`}>
               <span className="checkmark">{/[A-Z]/.test(newPassword) ? "✓" : "○"}</span>

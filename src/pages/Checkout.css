@@ -760,6 +760,11 @@
   cursor: not-allowed;
 }
 
+.checkout-submit:disabled:hover {
+  cursor: not-allowed;
+  background: #ef4444;
+}
+
 /* =========================================
    EMPTY CART
 ========================================= */

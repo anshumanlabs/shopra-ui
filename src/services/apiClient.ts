@@ -1,5 +1,7 @@
 import { env } from "../config/env";
 
+import { tryRefreshAuth } from "./authRefresh";
+
 type RequestOptions = RequestInit & {
   token?: string;
   skipAuthRefresh?: boolean;
@@ -87,18 +89,26 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
 
   headers.set("Accept", "application/json");
 
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
+  const attemptRequest = async (currentToken?: string): Promise<T> => {
+    const requestHeaders = new Headers(headers);
+    if (currentToken) {
+      requestHeaders.set("Authorization", `Bearer ${currentToken}`);
+    }
 
-  try {
     const response = await fetch(`${env.apiBaseUrl}${endpoint}`, {
       ...requestOptions,
-      headers,
+      headers: requestHeaders,
     });
 
     if (response.status === 401 && !skipAuthRefresh) {
-      // Token may have expired; let the caller handle refresh/logout.
+      const refreshed = await tryRefreshAuth();
+      if (refreshed) {
+        const { getAccessToken } = await import("../utils/tokenStorage");
+        const newToken = getAccessToken();
+        if (newToken && newToken !== currentToken) {
+          return attemptRequest(newToken);
+        }
+      }
       throw new ApiError("Unauthorized", 401, await response.text());
     }
 
@@ -117,13 +127,16 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     }
 
     return (await response.json()) as T;
+  };
+
+  try {
+    return await attemptRequest(token);
   } catch (err) {
     if (err instanceof ApiError) {
       throw err;
     }
 
     if (err instanceof TypeError) {
-      // Network failure (server down, CORS, DNS, etc.).
       setOnline(false);
       throw new NetworkError(
         "Unable to reach the server. Please check your connection or try again later.",

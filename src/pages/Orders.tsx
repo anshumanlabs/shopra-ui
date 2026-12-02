@@ -66,8 +66,9 @@ function Orders() {
 
       {error && (
         <ErrorBanner
+          isOpen={!!error}
+          onClose={dismissError}
           message={error}
-          onDismiss={dismissError}
           offline={
             error.includes("offline") ||
             error.includes("Unable to reach") ||

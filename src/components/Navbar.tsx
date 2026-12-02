@@ -48,17 +48,17 @@ function Navbar() {
             {wishlist.length > 0 && <span className="icon-count">{wishlist.length}</span>}
           </Link>
 
+          <Link to="/cart" className="icon-link" aria-label="Shopping cart">
+            <ShoppingBag />
+            {cart.length > 0 && <span className="icon-count">{cart.length}</span>}
+          </Link>
+
           <Link
             to={isAuthenticated ? "/profile" : "/login"}
             className="icon-link"
             aria-label="My Account"
           >
             <UserRound />
-          </Link>
-
-          <Link to="/cart" className="icon-link" aria-label="Shopping cart">
-            <ShoppingBag />
-            {cart.length > 0 && <span className="icon-count">{cart.length}</span>}
           </Link>
         </div>
 

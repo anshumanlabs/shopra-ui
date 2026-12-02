@@ -111,6 +111,7 @@ interface RefreshTokenResponse {
   refreshToken: string;
   tokenType: string;
   expiresIn: number;
+  refreshTokenExpiresIn?: number;
 }
 
 export const authService = {
@@ -175,7 +176,7 @@ export const authService = {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(refreshToken),
+      body: JSON.stringify({ refreshToken }),
     });
 
     const data: unknown = await response.json().catch(() => null);

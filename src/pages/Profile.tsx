@@ -171,7 +171,7 @@ function Profile() {
   const handleSetDefault = async (id: string) => {
     setLoading(true);
     try {
-      await addressService.update(user!.email, id, { isDefault: true }, accessToken ?? undefined);
+      await addressService.setDefault(user!.email, id, accessToken ?? undefined);
       await loadAddresses();
     } catch (err) {
       if (err instanceof NetworkError) {
@@ -192,8 +192,9 @@ function Profile() {
     <main className="profile-page">
       {profileError && (
         <ErrorBanner
+          isOpen={!!profileError}
+          onClose={dismissError}
           message={profileError}
-          onDismiss={dismissError}
           offline={
             profileError.includes("offline") ||
             profileError.includes("Unable to reach") ||
@@ -242,7 +243,7 @@ function Profile() {
 
           <Link to="/orders" className="profile-link">
             <ShoppingBag size={20} />
-            <span>My Orders</span>
+            <span>Orders History</span>
           </Link>
         </section>
       </div>
@@ -252,7 +253,7 @@ function Profile() {
         <div className="address-book-header">
           <div>
             <span className="auth-tag">DELIVERY DETAILS</span>
-            <h2>My Addresses</h2>
+            <h2>Addresses</h2>
             <p>Save and manage your delivery addresses.</p>
           </div>
 
@@ -334,7 +335,7 @@ function Profile() {
             <MapPin size={42} />
             <h3>Loading addresses...</h3>
           </div>
-        ) : addresses.length === 0 ? (
+        ) : addresses.length === 0 && !showForm ? (
           <div className="address-empty">
             <MapPin size={42} />
             <h3>No saved addresses</h3>
