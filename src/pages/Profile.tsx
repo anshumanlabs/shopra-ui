@@ -212,15 +212,18 @@ function Profile() {
       <div className="profile-grid">
         {/* ACCOUNT INFORMATION */}
         <section className="profile-card">
-          <div className="profile-avatar">
-            <UserRound size={35} />
-          </div>
+          <div className="profile-card-top">
+            <div className="profile-avatar">
+              <UserRound size={35} />
+            </div>
 
-          <span className="profile-role">{user.role}</span>
-
-          <div className="profile-detail">
-            <Mail size={18} />
-            <span>{user.email}</span>
+            <div className="profile-info">
+              <span className="profile-role">{user.role}</span>
+              <div className="profile-detail">
+                <Mail size={16} />
+                <span>{user.email}</span>
+              </div>
+            </div>
           </div>
 
           <Button

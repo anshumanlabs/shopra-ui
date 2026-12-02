@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, ShoppingBag, Heart, Menu, X, UserRound} from "lucide-react";
+import { Search, ShoppingBag, Heart, Menu, X, UserRound } from "lucide-react";
 
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useShop } from "../context/useShop";

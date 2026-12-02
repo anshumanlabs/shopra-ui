@@ -1,12 +1,11 @@
 .profile-page {
   max-width: 1200px;
-  min-height: 70vh;
   margin: auto;
-  padding: 75px 6% 100px;
+  padding: 40px 6% 60px;
 }
 
 .profile-header {
-  margin-bottom: 40px;
+  margin-bottom: 28px;
 }
 
 .profile-header h1 {
@@ -31,21 +30,35 @@
 }
 
 .profile-card {
-  padding: 32px;
+  padding: 28px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 9px;
 }
 
 .profile-avatar {
-  width: 75px;
-  height: 75px;
+  width: 65px;
+  height: 65px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: #24152f;
   color: var(--purple);
-  margin-bottom: 20px;
+  flex-shrink: 0;
+}
+
+.profile-card-top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.profile-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
 }
 
 .profile-card h2 {
@@ -66,15 +79,33 @@
 .profile-detail {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   color: #aaa;
-  margin: 25px 0;
   font-size: 13px;
   overflow-wrap: anywhere;
 }
 
 .profile-card .auth-submit {
   max-width: 200px;
+}
+
+.profile-page .MuiButton-contained {
+  background: var(--purple);
+  color: #fff;
+}
+
+.profile-page .MuiButton-contained:hover {
+  background: #9333ea;
+}
+
+.profile-page .MuiButton-outlined {
+  color: var(--purple);
+  border-color: var(--purple);
+}
+
+.profile-page .MuiButton-outlined:hover {
+  background: rgba(168, 85, 247, 0.08);
+  border-color: var(--purple);
 }
 
 .profile-actions {
@@ -109,7 +140,7 @@
 
 @media (max-width: 700px) {
   .profile-page {
-    padding: 50px 5% 75px;
+    padding: 30px 5% 50px;
   }
 
   .profile-grid {
@@ -119,6 +150,15 @@
   .profile-card {
     padding: 25px;
   }
+
+  .profile-card-top {
+    gap: 14px;
+  }
+
+  .profile-avatar {
+    width: 55px;
+    height: 55px;
+  }
 }
 
 /* =========================================
@@ -126,7 +166,7 @@
 ========================================= */
 
 .address-book {
-  margin-top: 55px;
+  margin-top: 40px;
 }
 
 .address-book-header {
