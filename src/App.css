@@ -6,9 +6,18 @@
   color: #fff;
   background: #080808;
   --purple: #a855f7;
+  --purple-hover: #9333ea;
+  --purple-bg: rgba(168, 85, 247, 0.12);
   --muted: #999;
   --surface: #111;
+  --surface-secondary: #171717;
+  --surface-hover: #19151d;
   --border: #252525;
+  --text-primary: #fff;
+  --text-secondary: #ccc;
+  --text-muted: #999;
+  --text-placeholder: #777;
+  --error: #ef4444;
 }
 
 * {

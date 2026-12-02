@@ -42,7 +42,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #24152f;
+  background: var(--purple-bg);
   color: var(--purple);
   flex-shrink: 0;
 }
@@ -69,24 +69,21 @@
 .profile-role {
   display: inline-block;
   padding: 5px 10px;
-  background: #24152f;
-  color: #c084fc;
+  background: var(--purple-bg);
+  color: var(--purple);
   font-size: 10px;
   border-radius: 20px;
   letter-spacing: 1px;
+  font-weight: 600;
 }
 
 .profile-detail {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #aaa;
+  color: var(--text-muted);
   font-size: 13px;
   overflow-wrap: anywhere;
-}
-
-.profile-card .auth-submit {
-  max-width: 200px;
 }
 
 .profile-page .MuiButton-contained {
@@ -95,7 +92,7 @@
 }
 
 .profile-page .MuiButton-contained:hover {
-  background: #9333ea;
+  background: var(--purple-hover);
 }
 
 .profile-page .MuiButton-outlined {
@@ -104,8 +101,17 @@
 }
 
 .profile-page .MuiButton-outlined:hover {
-  background: rgba(168, 85, 247, 0.08);
+  background: var(--purple-bg);
   border-color: var(--purple);
+}
+
+.profile-page .MuiButton-colorError {
+  background: var(--error);
+  color: #fff;
+}
+
+.profile-page .MuiButton-colorError:hover {
+  background: #dc2626;
 }
 
 .profile-actions {
@@ -125,7 +131,7 @@
   padding: 17px;
   border: 1px solid var(--border);
   border-radius: 5px;
-  color: #ccc;
+  color: var(--text-secondary);
   transition: 0.3s;
 }
 
@@ -135,7 +141,8 @@
 
 .profile-link:hover {
   border-color: var(--purple);
-  background: #171020;
+  background: var(--purple-bg);
+  color: var(--text-primary);
 }
 
 @media (max-width: 700px) {
@@ -183,7 +190,7 @@
 }
 
 .address-book-header p {
-  color: var(--muted, #aaa);
+  color: var(--muted);
   font-size: 14px;
   margin: 0;
 }
@@ -193,8 +200,8 @@
 .address-form {
   padding: 28px;
   margin-bottom: 30px;
-  background: var(--surface, #111);
-  border: 1px solid var(--border, #292929);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 10px;
 }
 
@@ -216,10 +223,16 @@
   justify-content: center;
   padding: 7px;
   background: transparent;
-  border: 1px solid var(--border, #333);
+  border: 1px solid var(--border);
   border-radius: 5px;
-  color: white;
+  color: var(--text-muted);
   cursor: pointer;
+  transition: 0.2s;
+}
+
+.address-close:hover {
+  border-color: var(--purple);
+  color: var(--purple);
 }
 
 .address-form-grid {
@@ -232,7 +245,7 @@
   display: flex;
   flex-direction: column;
   gap: 9px;
-  color: var(--muted, #aaa);
+  color: var(--text-muted);
   font-size: 13px;
 }
 
@@ -244,10 +257,10 @@
   width: 100%;
   height: 48px;
   padding: 0 14px;
-  background: #171717;
-  border: 1px solid #333;
+  background: var(--surface-secondary);
+  border: 1px solid var(--border);
   border-radius: 5px;
-  color: white;
+  color: var(--text-primary);
   font-family: inherit;
   font-size: 13px;
   outline: none;
@@ -255,12 +268,12 @@
 }
 
 .address-field input:focus {
-  border-color: #a855f7;
-  background: #19151d;
+  border-color: var(--purple);
+  background: var(--surface-hover);
 }
 
 .address-field input::placeholder {
-  color: #777;
+  color: var(--text-placeholder);
 }
 
 .address-form-actions {
@@ -279,14 +292,14 @@
   justify-content: center;
   text-align: center;
   padding: 55px 20px;
-  background: var(--surface, #111);
-  border: 1px dashed var(--border, #333);
+  background: var(--surface);
+  border: 1px dashed var(--border);
   border-radius: 10px;
-  color: var(--muted, #aaa);
+  color: var(--text-muted);
 }
 
 .address-empty h3 {
-  color: white;
+  color: var(--text-primary);
   margin: 18px 0 8px;
 }
 
@@ -305,14 +318,15 @@
 
 .address-card {
   padding: 24px;
-  background: var(--surface, #111);
-  border: 1px solid var(--border, #292929);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 9px;
-  transition: border-color 0.25s;
+  transition: border-color 0.25s, box-shadow 0.25s;
 }
 
 .address-card:hover {
-  border-color: #a855f7;
+  border-color: var(--purple);
+  box-shadow: 0 4px 20px rgba(168, 85, 247, 0.15);
 }
 
 .address-card-header {
@@ -329,11 +343,11 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  color: #a855f7;
+  color: var(--purple);
 }
 
 .address-card-title h3 {
-  color: white;
+  color: var(--text-primary);
   font-size: 16px;
   margin: 0;
   overflow-wrap: anywhere;
@@ -344,15 +358,16 @@
   align-items: center;
   gap: 5px;
   padding: 5px 9px;
-  color: #c084fc;
-  background: rgba(168, 85, 247, 0.12);
+  color: var(--purple);
+  background: var(--purple-bg);
   border-radius: 20px;
   font-size: 11px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .address-card-details {
-  color: var(--muted, #aaa);
+  color: var(--text-muted);
   font-size: 13px;
   line-height: 1.8;
   overflow-wrap: anywhere;
@@ -367,7 +382,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 15px;
-  border-top: 1px solid var(--border, #292929);
+  border-top: 1px solid var(--border);
   margin-top: 20px;
   padding-top: 17px;
 }
@@ -379,23 +394,29 @@
   padding: 0;
   background: transparent;
   border: none;
-  color: #ccc;
+  color: var(--text-muted);
   font-family: inherit;
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   transition: 0.2s;
 }
 
 .address-action:hover {
-  color: #a855f7;
+  color: var(--purple);
 }
 
 .address-action.delete:hover {
-  color: #ef4444;
+  color: var(--error);
 }
 
 .address-action.set-default {
-  color: #c084fc;
+  color: var(--purple);
+  font-weight: 600;
+}
+
+.address-action.set-default:hover {
+  color: var(--purple-hover);
 }
 
 /* RESPONSIVE */
