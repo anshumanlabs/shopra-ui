@@ -13,18 +13,24 @@ interface ProductCardProps {
 }
 
 function ProductCard({ product }: ProductCardProps) {
-  const { addToCart, toggleWishlist, wishlist } = useShop();
+  const { addToCart, toggleWishlist, wishlist, wishlistLoaded } = useShop();
   const { isAuthenticated } = useAuth();
 
   const isWishlisted = wishlist.some((item) => item.id === product.id);
   const [showSnackbar, setShowSnackbar] = useState(false);
+  const [isToggling, setIsToggling] = useState(false);
 
-  const handleToggleWishlist = () => {
+  const handleToggleWishlist = async () => {
     if (!isAuthenticated) {
       setShowSnackbar(true);
       return;
     }
-    toggleWishlist(product);
+    setIsToggling(true);
+    try {
+      await toggleWishlist(product);
+    } finally {
+      setIsToggling(false);
+    }
   };
 
   return (
@@ -39,6 +45,7 @@ function ProductCard({ product }: ProductCardProps) {
           onClick={handleToggleWishlist}
           aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
           aria-pressed={isWishlisted}
+          disabled={isToggling || !wishlistLoaded}
         >
           <Heart size={19} fill={isWishlisted ? "currentColor" : "none"} />
         </button>

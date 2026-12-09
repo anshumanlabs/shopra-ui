@@ -1,7 +1,8 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { authService } from "../services/authService";
 import { apiClient } from "../services/apiClient";
+import { setAuthRefreshCallback, clearAuthRefreshCallback } from "../services/authRefresh";
 
 import { AuthContextObject as AuthContext } from "./authContextObject";
 
@@ -37,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshPromise, setRefreshPromise] = useState<Promise<boolean> | null>(null);
+  const refreshPromiseRef = useRef<Promise<boolean> | null>(null);
 
   const isAuthenticated = Boolean(accessToken && user && isAccessTokenValid(accessTokenExpiry));
 
@@ -48,11 +50,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRefreshTokenExpiry(null);
     setUser(null);
     setRefreshPromise(null);
+    refreshPromiseRef.current = null;
   }, []);
 
   const handleTokenRefresh = useCallback(async (): Promise<boolean> => {
-    if (refreshPromise) {
-      return refreshPromise;
+    if (refreshPromiseRef.current) {
+      return refreshPromiseRef.current;
     }
 
     const currentRefreshToken = refreshTokenValue;
@@ -96,18 +99,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setRefreshTokenExpiry(now + (data.refreshTokenExpiresIn ?? data.expiresIn * 7) * 1000);
 
         return true;
-      } catch {
-        clearSessionState();
+      } catch (err) {
+        // Network failures (e.g. offline, DNS) must not destroy a valid session:
+        // the refresh token may still be good once connectivity returns.
+        // Only auth failures (invalid / revoked / expired refresh token) clear the session.
+        const isNetworkError = err instanceof TypeError;
+        if (!isNetworkError) {
+          clearSessionState();
+        }
         return false;
       } finally {
         setRefreshing(false);
         setRefreshPromise(null);
+        refreshPromiseRef.current = null;
       }
     })();
 
+    refreshPromiseRef.current = promise;
     setRefreshPromise(promise);
     return promise;
-  }, [refreshTokenValue, refreshTokenExpiry, user, refreshPromise, clearSessionState]);
+  }, [refreshTokenValue, refreshTokenExpiry, user, clearSessionState]);
 
   const saveSessionState = useCallback(
     (
@@ -191,6 +202,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     return handleTokenRefresh();
   }, [accessToken, accessTokenExpiry, handleTokenRefresh]);
+
+  // Synchronously register the auth-refresh callback so apiClient always
+  // gets the latest maybeRefreshToken without waiting for useEffect.
+  const prevMaybeRefreshTokenRef = useRef(maybeRefreshToken);
+  if (prevMaybeRefreshTokenRef.current !== maybeRefreshToken) {
+    setAuthRefreshCallback(maybeRefreshToken);
+    prevMaybeRefreshTokenRef.current = maybeRefreshToken;
+  }
+
+  // On mount, silently refresh when the access token is missing or expired but a
+  // valid refresh token exists, so the user is not bounced to login on page load.
+  useEffect(() => {
+    let mounted = true;
+    const attemptSilentRefresh = async () => {
+      if (!mounted) return;
+      const hasRefresh = Boolean(refreshTokenValue && isRefreshTokenValid(refreshTokenExpiry));
+      const accessValid = Boolean(accessToken && isAccessTokenValid(accessTokenExpiry));
+      if (!accessValid && hasRefresh) {
+        await maybeRefreshToken();
+      }
+    };
+    attemptSilentRefresh();
+    return () => {
+      mounted = false;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Cleanup callback on unmount
+  useEffect(() => {
+    return () => clearAuthRefreshCallback();
+  }, []);
 
   return (
     <AuthContext.Provider

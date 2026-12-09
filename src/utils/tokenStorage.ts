@@ -96,6 +96,14 @@ export function getAccessToken(): string | null {
   return getStorage().getItem(SESSION_TOKEN_KEY);
 }
 
+export function getAccessTokenExpiry(): number | null {
+  return parseExpiry(getStorage().getItem(SESSION_TOKEN_EXPIRY_KEY));
+}
+
+export function getRefreshTokenExpiry(): number | null {
+  return parseExpiry(getStorage().getItem(SESSION_REFRESH_TOKEN_EXPIRY_KEY));
+}
+
 export function getRefreshToken(): string | null {
   return getStorage().getItem(SESSION_REFRESH_TOKEN_KEY);
 }

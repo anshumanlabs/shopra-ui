@@ -1,16 +1,16 @@
-let authRefreshCallback: (() => Promise<boolean>) | null = null;
+let authRefreshCallbackRef: { current: (() => Promise<boolean>) | null } = { current: null };
 
 export function setAuthRefreshCallback(callback: () => Promise<boolean>): void {
-  authRefreshCallback = callback;
+  authRefreshCallbackRef.current = callback;
 }
 
 export function clearAuthRefreshCallback(): void {
-  authRefreshCallback = null;
+  authRefreshCallbackRef.current = null;
 }
 
 export async function tryRefreshAuth(): Promise<boolean> {
-  if (authRefreshCallback) {
-    return authRefreshCallback();
+  if (authRefreshCallbackRef.current) {
+    return authRefreshCallbackRef.current();
   }
   return false;
 }

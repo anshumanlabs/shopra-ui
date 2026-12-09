@@ -47,6 +47,7 @@ export interface ShopContextType {
   addToCart: (product: Product, quantity?: number) => void;
   updateQuantity: (id: number, quantity: number) => void;
   removeFromCart: (id: number) => void;
-  toggleWishlist: (product: Product) => void;
+  toggleWishlist: (product: Product) => Promise<void>;
   clearCart: () => void;
+  wishlistLoaded: boolean;
 }
