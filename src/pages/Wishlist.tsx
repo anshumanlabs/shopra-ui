@@ -1,4 +1,4 @@
-import { Heart } from "lucide-react";
+import { Heart, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { useShop } from "../context/useShop";
@@ -6,7 +6,25 @@ import ProductCard from "../components/ProductCard";
 import "./Wishlist.css";
 
 function Wishlist() {
-  const { wishlist } = useShop();
+  const { wishlist, wishlistLoaded } = useShop();
+
+  if (!wishlistLoaded) {
+    return (
+      <main className="wishlist-page">
+        <div className="shop-heading">
+          <span className="section-tag">YOUR FAVORITES</span>
+          <h1>
+            My Wishlist<span>.</span>
+          </h1>
+          <p>Products you love, all in one place.</p>
+        </div>
+        <div className="loading-state">
+          <Loader2 className="spin" size={40} />
+          <p>Loading your wishlist...</p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="wishlist-page">

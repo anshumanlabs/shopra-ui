@@ -486,15 +486,6 @@
   font-weight: 600;
 }
 
-.address-default-tag {
-  padding: 3px 7px;
-  background: rgba(168, 85, 247, 0.15);
-  border-radius: 20px;
-  color: #c084fc;
-  font-size: 10px;
-  font-weight: 500;
-}
-
 .address-selected-icon {
   flex-shrink: 0;
   color: #a855f7;

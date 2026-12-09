@@ -3,6 +3,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ShopContextObject as ShopContext } from "./shopContextObject";
 
 import type { Product, CartItem, ShopContextType } from "../types";
+import { wishlistService } from "../services/wishlistService";
+import { env } from "../config/env";
+import { useAuth } from "./useAuth";
 
 interface ShopProviderProps {
   children: ReactNode;
@@ -40,7 +43,9 @@ function normalizeCart(savedCart: unknown): CartItem[] {
   return Array.from(grouped.values());
 }
 
-export function ShopProvider({ children }: ShopProviderProps) {
+function ShopProviderInner({ children }: ShopProviderProps) {
+  const { accessToken, user } = useAuth();
+  const userId = user?.id;
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem("shopora-cart");
@@ -50,22 +55,50 @@ export function ShopProvider({ children }: ShopProviderProps) {
     }
   });
 
-  const [wishlist, setWishlist] = useState<Product[]>(() => {
-    try {
-      const saved = localStorage.getItem("shopora-wishlist");
-      return saved ? (JSON.parse(saved) as Product[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [wishlist, setWishlist] = useState<Product[]>([]);
+  const [wishlistLoaded, setWishlistLoaded] = useState(false);
 
   useEffect(() => {
     localStorage.setItem("shopora-cart", JSON.stringify(cart));
   }, [cart]);
 
   useEffect(() => {
-    localStorage.setItem("shopora-wishlist", JSON.stringify(wishlist));
+    if (env.isLocal) {
+      localStorage.setItem("shopora-wishlist", JSON.stringify(wishlist));
+    }
   }, [wishlist]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadWishlist() {
+      if (!accessToken || !userId) {
+        setWishlist([]);
+        setWishlistLoaded(true);
+        return;
+      }
+
+      try {
+        const items = await wishlistService.getAll(accessToken, userId);
+        if (mounted) {
+          setWishlist(items);
+          setWishlistLoaded(true);
+        }
+      } catch (error) {
+        console.error("Failed to load wishlist:", error);
+        if (mounted) {
+          setWishlist([]);
+          setWishlistLoaded(true);
+        }
+      }
+    }
+
+    loadWishlist();
+
+    return () => {
+      mounted = false;
+    };
+  }, [accessToken, userId]);
 
   // Add product or increase its existing quantity.
   const addToCart = (product: Product, quantity = 1) => {
@@ -123,12 +156,25 @@ export function ShopProvider({ children }: ShopProviderProps) {
     setCart((previous) => previous.filter((item) => item.id !== id));
   };
 
-  const toggleWishlist = (product: Product) => {
+  const toggleWishlist = async (product: Product) => {
+    const isInWishlist = wishlist.some((item) => item.id === product.id);
+
     setWishlist((previous) =>
-      previous.some((item) => item.id === product.id)
+      isInWishlist
         ? previous.filter((item) => item.id !== product.id)
         : [...previous, product]
     );
+
+    try {
+      await wishlistService.toggle(product.id, accessToken ?? undefined, userId);
+    } catch (error) {
+      console.error("Failed to toggle wishlist:", error);
+      setWishlist((previous) =>
+        isInWishlist
+          ? [...previous, product]
+          : previous.filter((item) => item.id !== product.id)
+      );
+    }
   };
 
   const clearCart = () => {
@@ -143,7 +189,16 @@ export function ShopProvider({ children }: ShopProviderProps) {
     removeFromCart,
     toggleWishlist,
     clearCart,
+    wishlistLoaded,
   };
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
+}
+
+export function ShopProvider({ children }: ShopProviderProps) {
+  return (
+    <ShopProviderInner>
+      {children}
+    </ShopProviderInner>
+  );
 }

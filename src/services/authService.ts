@@ -1,6 +1,12 @@
 import type { AuthResponse, AuthUser, LoginRequest, RegisterRequest } from "../types/auth";
 
 import { env } from "../config/env";
+import {
+  getRefreshToken,
+  getRefreshTokenExpiry,
+  getUser,
+  isRefreshTokenValid,
+} from "../utils/tokenStorage";
 
 const API_BASE_URL = env.authApiUrl;
 
@@ -61,7 +67,11 @@ function saveLocalUsers(users: LocalUser[]): void {
   localStorage.setItem(USERS_KEY, JSON.stringify(users));
 }
 
-function createAuthResponse(user: LocalUser): AuthResponse {
+function createAuthResponse(
+  user: LocalUser,
+  expiresInSeconds: number,
+  refreshTokenExpiresInSeconds?: number
+): AuthResponse {
   const authUser: AuthUser = {
     id: user.id,
     name: user.name,
@@ -69,11 +79,14 @@ function createAuthResponse(user: LocalUser): AuthResponse {
     role: user.role,
   };
 
+  const refreshToken = `local-refresh-${crypto.randomUUID()}`;
+
   return {
     accessToken: `local-${crypto.randomUUID()}`,
-    refreshToken: null,
+    refreshToken,
     tokenType: "Bearer",
-    expiresIn: 86400,
+    expiresIn: expiresInSeconds,
+    refreshTokenExpiresIn: refreshTokenExpiresInSeconds,
     user: authUser,
   };
 }
@@ -144,7 +157,7 @@ export const authService = {
     users.push(newUser);
     saveLocalUsers(users);
 
-    return createAuthResponse(newUser);
+    return createAuthResponse(newUser, 300, 24 * 60 * 60);
   },
 
   async login(request: LoginRequest): Promise<AuthResponse> {
@@ -167,16 +180,41 @@ export const authService = {
       throw new Error("Invalid email or password.");
     }
 
-    return createAuthResponse(user);
+    const refreshTokenExpiresIn = request.rememberMe ? 7 * 24 * 60 * 60 : 24 * 60 * 60;
+
+    return createAuthResponse(user, 300, refreshTokenExpiresIn);
   },
 
   async refresh(refreshToken: string): Promise<RefreshTokenResponse> {
+    if (env.useLocalStorage) {
+      const storedRefreshToken = getRefreshToken();
+      const storedUser = getUser();
+
+      if (
+        !storedRefreshToken ||
+        storedRefreshToken !== refreshToken ||
+        !storedUser ||
+        !isRefreshTokenValid(getRefreshTokenExpiry())
+      ) {
+        throw new Error("Invalid refresh token");
+      }
+
+      return {
+        accessToken: `local-${crypto.randomUUID()}`,
+        refreshToken: `local-refresh-${crypto.randomUUID()}`,
+        tokenType: "Bearer",
+        expiresIn: 300,
+        refreshTokenExpiresIn: 24 * 60 * 60,
+      };
+    }
+
     const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ refreshToken }),
+      credentials: "include",
+      body: JSON.stringify(refreshToken),
     });
 
     const data: unknown = await response.json().catch(() => null);

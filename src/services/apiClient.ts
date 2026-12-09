@@ -5,6 +5,7 @@ import { tryRefreshAuth } from "./authRefresh";
 type RequestOptions = RequestInit & {
   token?: string;
   skipAuthRefresh?: boolean;
+  skipProactiveRefresh?: boolean;
 };
 
 export class ApiError extends Error {
@@ -75,7 +76,7 @@ window.addEventListener("online", () => setOnline(true));
 window.addEventListener("offline", () => setOnline(false));
 
 async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-  const { token, headers: suppliedHeaders, skipAuthRefresh, ...requestOptions } = options;
+  const { token, headers: suppliedHeaders, skipAuthRefresh, skipProactiveRefresh, ...requestOptions } = options;
 
   if (!isOnline) {
     throw new NetworkError("You appear to be offline. Please check your connection.", true);
@@ -89,6 +90,28 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
 
   headers.set("Accept", "application/json");
 
+  // Proactively refresh an access token that is nearing expiration so the
+  // outgoing request carries a fresh token and avoids an unnecessary 401
+  // round-trip. Only refresh when the token being sent matches the stored one.
+  let currentToken = token;
+  if (!skipProactiveRefresh && currentToken) {
+    const { getAccessToken, getAccessTokenExpiry, isAccessTokenNearExpiry } = await import("../utils/tokenStorage");
+    const storedToken = getAccessToken();
+    if (
+      storedToken &&
+      storedToken === currentToken &&
+      isAccessTokenNearExpiry(getAccessTokenExpiry())
+    ) {
+      const refreshed = await tryRefreshAuth();
+      if (refreshed) {
+        const newToken = getAccessToken();
+        if (newToken && newToken !== currentToken) {
+          currentToken = newToken;
+        }
+      }
+    }
+  }
+
   const attemptRequest = async (currentToken?: string): Promise<T> => {
     const requestHeaders = new Headers(headers);
     if (currentToken) {
@@ -98,6 +121,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     const response = await fetch(`${env.apiBaseUrl}${endpoint}`, {
       ...requestOptions,
       headers: requestHeaders,
+      credentials: "include",
     });
 
     if (response.status === 401 && !skipAuthRefresh) {
@@ -130,7 +154,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   };
 
   try {
-    return await attemptRequest(token);
+    return await attemptRequest(currentToken);
   } catch (err) {
     if (err instanceof ApiError) {
       throw err;
@@ -149,33 +173,36 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
 }
 
 export const apiClient = {
-  get: <T>(url: string, token?: string, skipAuthRefresh = false) =>
-    request<T>(url, { method: "GET", token, skipAuthRefresh }),
+  get: <T>(url: string, token?: string, skipAuthRefresh = false, skipProactiveRefresh = false) =>
+    request<T>(url, { method: "GET", token, skipAuthRefresh, skipProactiveRefresh }),
 
-  post: <T>(url: string, body?: unknown, token?: string, skipAuthRefresh = false) =>
+  post: <T>(url: string, body?: unknown, token?: string, skipAuthRefresh = false, skipProactiveRefresh = false) =>
     request<T>(url, {
       method: "POST",
       body: body === undefined ? undefined : JSON.stringify(body),
       token,
       skipAuthRefresh,
+      skipProactiveRefresh,
     }),
 
-  put: <T>(url: string, body?: unknown, token?: string, skipAuthRefresh = false) =>
+  put: <T>(url: string, body?: unknown, token?: string, skipAuthRefresh = false, skipProactiveRefresh = false) =>
     request<T>(url, {
       method: "PUT",
       body: body === undefined ? undefined : JSON.stringify(body),
       token,
       skipAuthRefresh,
+      skipProactiveRefresh,
     }),
 
-  patch: <T>(url: string, body?: unknown, token?: string, skipAuthRefresh = false) =>
+  patch: <T>(url: string, body?: unknown, token?: string, skipAuthRefresh = false, skipProactiveRefresh = false) =>
     request<T>(url, {
       method: "PATCH",
       body: body === undefined ? undefined : JSON.stringify(body),
       token,
       skipAuthRefresh,
+      skipProactiveRefresh,
     }),
 
-  delete: (url: string, token?: string, skipAuthRefresh = false) =>
-    request<void>(url, { method: "DELETE", token, skipAuthRefresh }),
+  delete: (url: string, token?: string, skipAuthRefresh = false, skipProactiveRefresh = false) =>
+    request<void>(url, { method: "DELETE", token, skipAuthRefresh, skipProactiveRefresh }),
 };

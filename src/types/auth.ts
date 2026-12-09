@@ -22,6 +22,7 @@ export interface AuthResponse {
   refreshToken: string | null;
   tokenType: string;
   expiresIn: number;
+  refreshTokenExpiresIn?: number;
   user: AuthUser;
 }
 

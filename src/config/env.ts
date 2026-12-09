@@ -18,7 +18,7 @@ export const env = {
   useLocalStorage: dataSource === "local",
   useBackendApi: dataSource === "api",
 
-  apiBaseUrl: (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, ""),
+  apiBaseUrl: (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/$/, ""),
   authApiUrl: import.meta.env.VITE_AUTH_API_URL || "http://localhost:8081/api/v1",
 
   paymentPollingInterval: positiveInteger(import.meta.env.VITE_PAYMENT_POLLING_INTERVAL, 2000),
