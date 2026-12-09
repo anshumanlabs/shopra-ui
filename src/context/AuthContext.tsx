@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { authService } from "../services/authService";
 import { apiClient } from "../services/apiClient";
@@ -37,7 +37,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const [loading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [refreshPromise, setRefreshPromise] = useState<Promise<boolean> | null>(null);
   const refreshPromiseRef = useRef<Promise<boolean> | null>(null);
 
   const isAuthenticated = Boolean(accessToken && user && isAccessTokenValid(accessTokenExpiry));
@@ -49,7 +48,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAccessTokenExpiry(null);
     setRefreshTokenExpiry(null);
     setUser(null);
-    setRefreshPromise(null);
     refreshPromiseRef.current = null;
   }, []);
 
@@ -110,13 +108,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false;
       } finally {
         setRefreshing(false);
-        setRefreshPromise(null);
         refreshPromiseRef.current = null;
       }
     })();
 
     refreshPromiseRef.current = promise;
-    setRefreshPromise(promise);
     return promise;
   }, [refreshTokenValue, refreshTokenExpiry, user, clearSessionState]);
 
@@ -206,10 +202,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Synchronously register the auth-refresh callback so apiClient always
   // gets the latest maybeRefreshToken without waiting for useEffect.
   const prevMaybeRefreshTokenRef = useRef(maybeRefreshToken);
-  if (prevMaybeRefreshTokenRef.current !== maybeRefreshToken) {
-    setAuthRefreshCallback(maybeRefreshToken);
-    prevMaybeRefreshTokenRef.current = maybeRefreshToken;
-  }
+
+  // Synchronously register the auth-refresh callback so apiClient always
+  // gets the latest maybeRefreshToken without waiting for useEffect.
+  useLayoutEffect(() => {
+    if (prevMaybeRefreshTokenRef.current !== maybeRefreshToken) {
+      setAuthRefreshCallback(maybeRefreshToken);
+      prevMaybeRefreshTokenRef.current = maybeRefreshToken;
+    }
+  }, [maybeRefreshToken]);
 
   // On mount, silently refresh when the access token is missing or expired but a
   // valid refresh token exists, so the user is not bounced to login on page load.
