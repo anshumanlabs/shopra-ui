@@ -19,7 +19,7 @@ export const cookieStorage = {
       true,
       true,
       "Strict",
-      String(maxAgeSeconds),
+      String(maxAgeSeconds)
     )}`;
   },
 
@@ -28,7 +28,7 @@ export const cookieStorage = {
       true,
       true,
       "Strict",
-      String(maxAgeSeconds),
+      String(maxAgeSeconds)
     )}`;
   },
 
@@ -42,7 +42,7 @@ export const cookieStorage = {
 
   getCookie(name: string): string | null {
     const match = document.cookie.match(
-      new RegExp("(?:^|; )" + encodeURIComponent(name) + "=([^;]*)"),
+      new RegExp("(?:^|; )" + encodeURIComponent(name) + "=([^;]*)")
     );
     return match ? decodeURIComponent(match[1]) : null;
   },

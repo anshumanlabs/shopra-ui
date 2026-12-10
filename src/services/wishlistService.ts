@@ -1,7 +1,6 @@
 import { env } from "../config/env";
 import { apiClient } from "./apiClient";
 import { storageService } from "./storageService";
-import { productService } from "./productService";
 import type { Product } from "../types";
 
 const WISHLIST_STORAGE_KEY = "shopora-wishlist";
@@ -23,17 +22,16 @@ export const wishlistService = {
       return storageService.get<Product[]>(WISHLIST_STORAGE_KEY, []);
     }
 
-    const response = await apiClient.get<WishlistResponse>(
-      "/wishlist",
-      token
-    );
+    const response = await apiClient.get<WishlistResponse>("/wishlist", token);
     const productIds = response.items.map((item) => item.productId);
     if (productIds.length === 0) {
       return [];
     }
-    const allProducts = await productService.getAll();
-    const products = allProducts as unknown as Product[];
-    return products.filter((p) => productIds.includes(p.id));
+    const products = await apiClient.get<Product[]>(
+      `/products/lookup?ids=${productIds.join(",")}`,
+      token
+    );
+    return products;
   },
 
   async getProductIds(token?: string, _userId?: string): Promise<number[]> {
@@ -43,10 +41,7 @@ export const wishlistService = {
       return wishlist.map((p) => p.id);
     }
 
-    const response = await apiClient.get<WishlistResponse>(
-      "/wishlist",
-      token
-    );
+    const response = await apiClient.get<WishlistResponse>("/wishlist", token);
     return response.items.map((item) => item.productId);
   },
 

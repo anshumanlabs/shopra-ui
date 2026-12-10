@@ -19,7 +19,7 @@ export const env = {
   useBackendApi: dataSource === "api",
 
   apiBaseUrl: (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/$/, ""),
-  authApiUrl: import.meta.env.VITE_AUTH_API_URL || "http://localhost:8081/api/v1",
+  authApiUrl: import.meta.env.VITE_AUTH_API_URL || "http://localhost:8080/api/v1",
 
   paymentPollingInterval: positiveInteger(import.meta.env.VITE_PAYMENT_POLLING_INTERVAL, 2000),
   paymentMaxAttempts: positiveInteger(import.meta.env.VITE_PAYMENT_MAX_ATTEMPTS, 15),

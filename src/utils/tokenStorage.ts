@@ -67,7 +67,10 @@ export function saveSession(
     const refreshTokenExpiry = now + (refreshTokenExpiresInSeconds ?? expiresInSeconds * 7) * 1000;
     storage.setItem(SESSION_REFRESH_TOKEN_KEY, refreshToken);
     storage.setItem(SESSION_REFRESH_TOKEN_EXPIRY_KEY, String(refreshTokenExpiry));
-    cookieStorage.setRefreshToken(refreshToken, refreshTokenExpiresInSeconds ?? expiresInSeconds * 7);
+    cookieStorage.setRefreshToken(
+      refreshToken,
+      refreshTokenExpiresInSeconds ?? expiresInSeconds * 7
+    );
   } else {
     storage.removeItem(SESSION_REFRESH_TOKEN_KEY);
     storage.removeItem(SESSION_REFRESH_TOKEN_EXPIRY_KEY);

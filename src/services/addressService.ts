@@ -19,7 +19,9 @@ async function unsetOtherDefaults(email: string, keepId: string, token?: string)
   await Promise.all(
     addresses
       .filter((a) => a.id !== keepId && a.isDefault)
-      .map((a) => apiClient.put<SavedAddress>(`/addresses/${a.id}`, { ...a, isDefault: false }, token))
+      .map((a) =>
+        apiClient.put<SavedAddress>(`/addresses/${a.id}`, { ...a, isDefault: false }, token)
+      )
   );
 }
 
@@ -93,7 +95,11 @@ export const addressService = {
     }
 
     await unsetOtherDefaults(email, id, token);
-    await apiClient.put<SavedAddress>(`/addresses/${id}`, { ...addressToUpdate, isDefault: true }, token);
+    await apiClient.put<SavedAddress>(
+      `/addresses/${id}`,
+      { ...addressToUpdate, isDefault: true },
+      token
+    );
   },
 
   async delete(email: string, id: string, token?: string): Promise<void> {

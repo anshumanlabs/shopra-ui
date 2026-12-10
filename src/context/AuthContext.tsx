@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { authService } from "../services/authService";
-import { apiClient } from "../services/apiClient";
+import { apiClient, NetworkError } from "../services/apiClient";
 import { setAuthRefreshCallback, clearAuthRefreshCallback } from "../services/authRefresh";
 
 import { AuthContextObject as AuthContext } from "./authContextObject";
@@ -101,7 +101,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Network failures (e.g. offline, DNS) must not destroy a valid session:
         // the refresh token may still be good once connectivity returns.
         // Only auth failures (invalid / revoked / expired refresh token) clear the session.
-        const isNetworkError = err instanceof TypeError;
+        const isNetworkError =
+          err instanceof TypeError ||
+          err instanceof NetworkError ||
+          (typeof navigator !== "undefined" && !navigator.onLine);
         if (!isNetworkError) {
           clearSessionState();
         }

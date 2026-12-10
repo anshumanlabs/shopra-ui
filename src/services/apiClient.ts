@@ -76,7 +76,13 @@ window.addEventListener("online", () => setOnline(true));
 window.addEventListener("offline", () => setOnline(false));
 
 async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-  const { token, headers: suppliedHeaders, skipAuthRefresh, skipProactiveRefresh, ...requestOptions } = options;
+  const {
+    token,
+    headers: suppliedHeaders,
+    skipAuthRefresh,
+    skipProactiveRefresh,
+    ...requestOptions
+  } = options;
 
   if (!isOnline) {
     throw new NetworkError("You appear to be offline. Please check your connection.", true);
@@ -95,7 +101,8 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   // round-trip. Only refresh when the token being sent matches the stored one.
   let currentToken = token;
   if (!skipProactiveRefresh && currentToken) {
-    const { getAccessToken, getAccessTokenExpiry, isAccessTokenNearExpiry } = await import("../utils/tokenStorage");
+    const { getAccessToken, getAccessTokenExpiry, isAccessTokenNearExpiry } =
+      await import("../utils/tokenStorage");
     const storedToken = getAccessToken();
     if (
       storedToken &&
@@ -176,7 +183,13 @@ export const apiClient = {
   get: <T>(url: string, token?: string, skipAuthRefresh = false, skipProactiveRefresh = false) =>
     request<T>(url, { method: "GET", token, skipAuthRefresh, skipProactiveRefresh }),
 
-  post: <T>(url: string, body?: unknown, token?: string, skipAuthRefresh = false, skipProactiveRefresh = false) =>
+  post: <T>(
+    url: string,
+    body?: unknown,
+    token?: string,
+    skipAuthRefresh = false,
+    skipProactiveRefresh = false
+  ) =>
     request<T>(url, {
       method: "POST",
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -185,7 +198,13 @@ export const apiClient = {
       skipProactiveRefresh,
     }),
 
-  put: <T>(url: string, body?: unknown, token?: string, skipAuthRefresh = false, skipProactiveRefresh = false) =>
+  put: <T>(
+    url: string,
+    body?: unknown,
+    token?: string,
+    skipAuthRefresh = false,
+    skipProactiveRefresh = false
+  ) =>
     request<T>(url, {
       method: "PUT",
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -194,7 +213,13 @@ export const apiClient = {
       skipProactiveRefresh,
     }),
 
-  patch: <T>(url: string, body?: unknown, token?: string, skipAuthRefresh = false, skipProactiveRefresh = false) =>
+  patch: <T>(
+    url: string,
+    body?: unknown,
+    token?: string,
+    skipAuthRefresh = false,
+    skipProactiveRefresh = false
+  ) =>
     request<T>(url, {
       method: "PATCH",
       body: body === undefined ? undefined : JSON.stringify(body),

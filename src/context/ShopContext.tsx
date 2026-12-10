@@ -160,9 +160,7 @@ function ShopProviderInner({ children }: ShopProviderProps) {
     const isInWishlist = wishlist.some((item) => item.id === product.id);
 
     setWishlist((previous) =>
-      isInWishlist
-        ? previous.filter((item) => item.id !== product.id)
-        : [...previous, product]
+      isInWishlist ? previous.filter((item) => item.id !== product.id) : [...previous, product]
     );
 
     try {
@@ -170,9 +168,7 @@ function ShopProviderInner({ children }: ShopProviderProps) {
     } catch (error) {
       console.error("Failed to toggle wishlist:", error);
       setWishlist((previous) =>
-        isInWishlist
-          ? [...previous, product]
-          : previous.filter((item) => item.id !== product.id)
+        isInWishlist ? [...previous, product] : previous.filter((item) => item.id !== product.id)
       );
     }
   };
@@ -196,9 +192,5 @@ function ShopProviderInner({ children }: ShopProviderProps) {
 }
 
 export function ShopProvider({ children }: ShopProviderProps) {
-  return (
-    <ShopProviderInner>
-      {children}
-    </ShopProviderInner>
-  );
+  return <ShopProviderInner>{children}</ShopProviderInner>;
 }

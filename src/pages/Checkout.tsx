@@ -121,12 +121,12 @@ function Checkout() {
   const loadPrecreatedOrder = async () => {
     await Promise.resolve();
 
-    if (!precreatedOrderId || !accessToken) {
+    if (!precreatedOrderId) {
       return;
     }
 
     try {
-      const order = await orderService.getById(precreatedOrderId, accessToken);
+      const order = await orderService.getById(precreatedOrderId, accessToken ?? undefined);
       if (order) {
         setPrecreatedOrder(order);
         setAddress({
@@ -195,8 +195,9 @@ function Checkout() {
   );
 
   const summarySubtotal = precreatedOrder?.subtotal ?? subtotal;
-  const summaryShipping = precreatedOrder?.shipping ?? (subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_CHARGE);
-  const summaryTotal = precreatedOrder?.total ?? (summarySubtotal + summaryShipping);
+  const summaryShipping =
+    precreatedOrder?.shipping ?? (subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_CHARGE);
+  const summaryTotal = precreatedOrder?.total ?? summarySubtotal + summaryShipping;
   const summaryItems = precreatedOrder?.items ?? cart;
 
   // Keep the displayed demo estimate aligned with the order-service policy.
@@ -720,7 +721,10 @@ function Checkout() {
 
           <div className="checkout-products">
             {summaryItems.map((item) => (
-              <div className="checkout-summary-item" key={"productId" in item ? item.productId : item.id}>
+              <div
+                className="checkout-summary-item"
+                key={"productId" in item ? item.productId : item.id}
+              >
                 <div className="checkout-product-info">
                   <img src={getProductImage(item.image)} alt={item.name} />
 
