@@ -69,7 +69,6 @@
 .profile-role {
   display: inline-block;
   padding: 5px 10px;
-  background: var(--purple-bg);
   color: var(--purple);
   font-size: 10px;
   border-radius: 20px;

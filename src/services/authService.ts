@@ -214,7 +214,7 @@ export const authService = {
         "Content-Type": "application/json",
       },
       credentials: "include",
-      body: JSON.stringify(refreshToken),
+      body: JSON.stringify({ refreshToken }),
     });
 
     const data: unknown = await response.json().catch(() => null);

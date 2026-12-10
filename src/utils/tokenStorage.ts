@@ -9,6 +9,8 @@ import {
   TOKEN_REFRESH_THRESHOLD_MS,
 } from "../context/authContextObject";
 
+import { cookieStorage } from "./cookieStorage";
+
 interface StoredTokens {
   accessToken: string | null;
   refreshToken: string | null;
@@ -65,6 +67,7 @@ export function saveSession(
     const refreshTokenExpiry = now + (refreshTokenExpiresInSeconds ?? expiresInSeconds * 7) * 1000;
     storage.setItem(SESSION_REFRESH_TOKEN_KEY, refreshToken);
     storage.setItem(SESSION_REFRESH_TOKEN_EXPIRY_KEY, String(refreshTokenExpiry));
+    cookieStorage.setRefreshToken(refreshToken, refreshTokenExpiresInSeconds ?? expiresInSeconds * 7);
   }
 }
 
@@ -75,6 +78,7 @@ export function clearSession(): void {
   storage.removeItem(SESSION_REFRESH_TOKEN_KEY);
   storage.removeItem(SESSION_TOKEN_EXPIRY_KEY);
   storage.removeItem(SESSION_REFRESH_TOKEN_EXPIRY_KEY);
+  cookieStorage.clearAll();
 }
 
 export function isAccessTokenValid(accessTokenExpiry: number | null): boolean {

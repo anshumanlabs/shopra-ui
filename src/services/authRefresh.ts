@@ -1,4 +1,4 @@
-let authRefreshCallbackRef: { current: (() => Promise<boolean>) | null } = { current: null };
+const authRefreshCallbackRef: { current: (() => Promise<boolean>) | null } = { current: null };
 
 export function setAuthRefreshCallback(callback: () => Promise<boolean>): void {
   authRefreshCallbackRef.current = callback;

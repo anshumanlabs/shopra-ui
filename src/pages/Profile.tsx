@@ -204,7 +204,6 @@ function Profile() {
       )}
 
       <div className="profile-header">
-        <span className="auth-tag">MY ACCOUNT</span>
         <h1>
           Welcome, <span>{user.name}</span>
         </h1>

@@ -1,7 +1,7 @@
 const COOKIE_ACCESS_TOKEN = "shopora_access_token";
 const COOKIE_REFRESH_TOKEN = "shopora_refresh_token";
 
-function cookieOptions(httpOnly = true, secure = true, sameSite = "Strict", maxAge?: string): string {
+function cookieOptions(httpOnly = true, secure = false, sameSite = "Lax", maxAge?: string): string {
   const parts = [`HttpOnly=${httpOnly}`, `SameSite=${sameSite}`];
   if (secure) {
     parts.push("Secure");
