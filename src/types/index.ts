@@ -1,9 +1,20 @@
 export interface ProductComment {
   id: number;
   userName: string;
+  userId?: string;
   rating: number;
   comment: string;
   date: string;
+}
+
+export interface CreateCommentRequest {
+  userName: string;
+  rating: number;
+  comment: string;
+}
+
+export interface CanReviewResponse {
+  canReview: boolean;
 }
 
 export interface SellerDetails {

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
+  BadgeCheck,
   Heart,
   Minus,
   Plus,
@@ -14,6 +15,8 @@ import {
 } from "lucide-react";
 
 import { productService } from "../services/productService";
+import { commentService } from "../services/commentService";
+import { ApiError } from "../services/apiClient";
 import { useShop } from "../context/useShop";
 import { useAuth } from "../context/useAuth";
 import WishlistSnackbar from "../components/WishlistSnackbar";
@@ -33,11 +36,30 @@ interface ProductReview {
 
 type ReviewSort = "recent" | "highest" | "lowest";
 
+type PurchaseEligibility = "checking" | "eligible" | "ineligible" | "unavailable";
+
+interface ReviewFeedback {
+  kind: "success" | "error";
+  text: string;
+}
+
+function toProductReview(comment: ProductComment, productId: number): ProductReview {
+  return {
+    id: String(comment.id),
+    productId,
+    userId: comment.userId ?? `demo-${comment.id}`,
+    userName: comment.userName,
+    rating: comment.rating,
+    comment: comment.comment,
+    createdAt: comment.date,
+  };
+}
+
 function ProductDetailsContent() {
   const { productId } = useParams();
 
   const { addToCart, toggleWishlist, wishlist } = useShop();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, accessToken } = useAuth();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,9 +68,22 @@ function ProductDetailsContent() {
   const [selectedRating, setSelectedRating] = useState(0);
   const [comment, setComment] = useState("");
   const [sortBy, setSortBy] = useState<ReviewSort>("recent");
-  const [message, setMessage] = useState("");
+  const [feedback, setFeedback] = useState<ReviewFeedback | null>(null);
+  const [eligibilityState, setEligibilityState] = useState<{
+    key: string;
+    status: PurchaseEligibility;
+  }>({ key: "", status: "checking" });
+  const [eligibilityRetry, setEligibilityRetry] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [deletingReview, setDeletingReview] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [showWishlistSnackbar, setShowWishlistSnackbar] = useState(false);
+
+  const eligibilityKey = `${product?.id ?? ""}:${user?.id ?? ""}:${eligibilityRetry}`;
+  const purchaseEligibility: PurchaseEligibility =
+    eligibilityState.key === eligibilityKey ? eligibilityState.status : "checking";
+  const setPurchaseEligibility = (status: PurchaseEligibility) =>
+    setEligibilityState({ key: eligibilityKey, status });
 
   useEffect(() => {
     if (!productId) {
@@ -56,37 +91,87 @@ function ProductDetailsContent() {
       return;
     }
 
+    let cancelled = false;
+
     productService
       .getById(Number(productId))
-      .then((data: unknown) => {
+      .then(async (data: unknown) => {
         const productData = data as Product | null;
+        if (cancelled) {
+          return;
+        }
         setProduct(productData);
-        try {
-          const saved = localStorage.getItem(`shopora_reviews_${productId}`);
-          if (saved) {
-            setReviews(JSON.parse(saved));
-          } else if (productData?.comments) {
-            setReviews(
-              productData.comments.map((comment: ProductComment) => ({
-                ...comment,
-                id: String(comment.id),
-                productId: productData.id,
-                userId: `demo-${comment.id}`,
-                createdAt: comment.date,
-              }))
-            );
+
+        let comments: ProductComment[] = productData?.comments ?? [];
+        if (productData) {
+          try {
+            comments = await commentService.getComments(productData.id);
+          } catch {
+            // Fall back to the comments embedded in the product response.
+            comments = productData.comments ?? [];
           }
-        } catch {
-          setReviews([]);
+        }
+
+        if (cancelled) {
+          return;
+        }
+
+        const mappedReviews = comments.map((comment) =>
+          toProductReview(comment, productData?.id ?? Number(productId))
+        );
+        setReviews(mappedReviews);
+
+        const ownReview = mappedReviews.find((review) => review.userId === user?.id);
+        if (ownReview) {
+          setSelectedRating(ownReview.rating);
+          setComment(ownReview.comment);
         }
 
         setLoading(false);
       })
       .catch((err) => {
-        setError(err instanceof Error ? err.message : "Product not found.");
-        setLoading(false);
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Product not found.");
+          setLoading(false);
+        }
       });
+
+    return () => {
+      cancelled = true;
+    };
+    // User identity is read once for the initial load; later auth changes are
+    // handled by the purchase-eligibility effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !user || !product) {
+      return;
+    }
+
+    let cancelled = false;
+    const key = `${product.id}:${user.id}:${eligibilityRetry}`;
+
+    commentService
+      .canReview(product.id, user.id, accessToken ?? undefined)
+      .then((result) => {
+        if (!cancelled) {
+          setEligibilityState({
+            key,
+            status: result.canReview ? "eligible" : "ineligible",
+          });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setEligibilityState({ key, status: "unavailable" });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [product, isAuthenticated, user, accessToken, eligibilityRetry]);
 
   if (loading) {
     return (
@@ -114,8 +199,6 @@ function ProductDetailsContent() {
 
   const stock = product.stock ?? 0;
   const isAvailable = stock > 0;
-
-  const storageKey = `shopora_reviews_${product.id}`;
 
   const existingReview = reviews.find((review) => review.userId === user?.id);
 
@@ -154,75 +237,131 @@ function ProductDetailsContent() {
     addToCart(product, quantity);
   };
 
-  const saveReviews = (updatedReviews: ProductReview[]): boolean => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(updatedReviews));
-
-      setReviews(updatedReviews);
-
-      return true;
-    } catch {
-      setMessage("Unable to save your review. Please try again.");
-
-      return false;
-    }
-  };
-
-  const handleSubmitReview = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmitReview = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setMessage("");
+    setFeedback(null);
 
     if (!isAuthenticated || !user) {
-      setMessage("Please login to submit a review.");
+      setFeedback({ kind: "error", text: "Please login to submit a review." });
       return;
     }
 
     if (selectedRating < 1 || selectedRating > 5) {
-      setMessage("Please select a rating between 1 and 5 stars.");
+      setFeedback({
+        kind: "error",
+        text: "Please select a rating between 1 and 5 stars.",
+      });
       return;
     }
 
     if (!comment.trim()) {
-      setMessage("Please write a comment before submitting.");
+      setFeedback({
+        kind: "error",
+        text: "Please write a comment before submitting.",
+      });
       return;
     }
 
-    const newReview: ProductReview = {
-      id: existingReview?.id ?? crypto.randomUUID(),
-      productId: product.id,
-      userId: user.id,
-      userName: user.name,
-      rating: selectedRating,
-      comment: comment.trim(),
-      createdAt: existingReview?.createdAt ?? new Date().toISOString(),
-    };
+    if (purchaseEligibility === "checking") {
+      setFeedback({
+        kind: "error",
+        text: "Still checking your purchase. Please try again in a moment.",
+      });
+      return;
+    }
 
-    const updatedReviews = existingReview
-      ? reviews.map((review) => (review.userId === user.id ? newReview : review))
-      : [...reviews, newReview];
+    if (purchaseEligibility === "ineligible") {
+      setFeedback({
+        kind: "error",
+        text: "You can only comment on products you have purchased.",
+      });
+      return;
+    }
 
-    const saved = saveReviews(updatedReviews);
+    setSubmitting(true);
 
-    if (saved) {
-      setMessage(
-        existingReview
-          ? "Your review has been updated successfully."
-          : "Thank you! Your review has been submitted."
-      );
+    try {
+      const payload = {
+        userName: user.name,
+        rating: selectedRating,
+        comment: comment.trim(),
+      };
+
+      if (existingReview) {
+        const updated = await commentService.updateComment(
+          product.id,
+          existingReview.id,
+          payload,
+          user.id,
+          accessToken ?? undefined
+        );
+        const updatedReview = toProductReview(updated, product.id);
+        setReviews((current) =>
+          current.map((review) => (review.id === existingReview.id ? updatedReview : review))
+        );
+        setFeedback({
+          kind: "success",
+          text: "Your review has been updated successfully.",
+        });
+      } else {
+        const created = await commentService.addComment(
+          product.id,
+          payload,
+          user.id,
+          accessToken ?? undefined
+        );
+        setReviews((current) => [...current, toProductReview(created, product.id)]);
+        setSelectedRating(0);
+        setComment("");
+        setPurchaseEligibility("eligible");
+        setFeedback({
+          kind: "success",
+          text: "Thank you! Your review has been submitted.",
+        });
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 403) {
+        setPurchaseEligibility("ineligible");
+      }
+      setFeedback({
+        kind: "error",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Unable to submit your review. Please try again later.",
+      });
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const handleDeleteReview = () => {
+  const handleDeleteReview = async () => {
     if (!user || !existingReview) return;
 
-    const updatedReviews = reviews.filter((review) => review.userId !== user.id);
+    setFeedback(null);
+    setDeletingReview(true);
 
-    const saved = saveReviews(updatedReviews);
-
-    if (saved) {
+    try {
+      await commentService.deleteComment(
+        product.id,
+        existingReview.id,
+        user.id,
+        accessToken ?? undefined
+      );
+      setReviews((current) => current.filter((review) => review.id !== existingReview.id));
       setSelectedRating(0);
       setComment("");
-      setMessage("Your review has been deleted.");
+      setFeedback({ kind: "success", text: "Your review has been deleted." });
+    } catch (err) {
+      setFeedback({
+        kind: "error",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Unable to delete your review. Please try again later.",
+      });
+    } finally {
+      setDeletingReview(false);
     }
   };
 
@@ -549,54 +688,119 @@ function ProductDetailsContent() {
           <div className="write-review-heading">
             <h3>{existingReview ? "Update Your Review" : "Write a Review"}</h3>
 
-            <p>Share your experience with other customers.</p>
+            <p>
+              {isAuthenticated && purchaseEligibility === "ineligible"
+                ? "Reviews are limited to verified purchases."
+                : isAuthenticated && purchaseEligibility === "eligible"
+                  ? "You purchased this product. Share your experience with other customers."
+                  : "Share your experience with other customers."}
+            </p>
           </div>
 
           {isAuthenticated && user ? (
-            <form className="review-form" onSubmit={handleSubmitReview}>
-              <label>Your Rating</label>
+            purchaseEligibility === "checking" ? (
+              <div className="review-login-message" role="status">
+                <ShoppingBag size={22} />
 
-              <div className="interactive-rating">
-                {renderStars(selectedRating, 29, true)}
+                <div>
+                  <strong>Checking your purchase…</strong>
 
-                <span>
-                  {selectedRating > 0 ? `${selectedRating} out of 5` : "Select your rating"}
-                </span>
+                  <p>Confirming whether you have purchased this product.</p>
+                </div>
               </div>
+            ) : purchaseEligibility === "ineligible" ? (
+              <div className="review-login-message" role="status">
+                <ShoppingBag size={22} />
 
-              <label htmlFor="product-review-comment">Your Comment</label>
+                <div>
+                  <strong>You can only review products you have purchased.</strong>
 
-              <textarea
-                id="product-review-comment"
-                value={comment}
-                onChange={(event) => setComment(event.target.value)}
-                placeholder="Tell us about your experience with this product..."
-                rows={5}
-                maxLength={1000}
-                required
-              />
+                  <p>Complete a successful purchase of this product to share a review.</p>
+                </div>
 
-              <div className="review-form-footer">
-                <span>{comment.length}/1000 characters</span>
+                <Link to="/orders" className="review-login-btn">
+                  View My Orders
+                </Link>
+              </div>
+            ) : purchaseEligibility === "unavailable" ? (
+              <div className="review-login-message" role="status">
+                <ShoppingBag size={22} />
+
+                <div>
+                  <strong>We couldn't verify your purchase.</strong>
+
+                  <p>Purchase verification is temporarily unavailable. Please try again.</p>
+                </div>
 
                 <button
-                  type="submit"
-                  className="submit-review-btn"
-                  disabled={!selectedRating || !comment.trim()}
+                  type="button"
+                  className="review-login-btn"
+                  onClick={() => setEligibilityRetry((current) => current + 1)}
                 >
-                  <Send size={16} />
-
-                  {existingReview ? "Update Review" : "Submit Review"}
+                  Retry
                 </button>
               </div>
+            ) : (
+              <form className="review-form" onSubmit={handleSubmitReview}>
+                <p className="verified-purchase">
+                  <BadgeCheck size={15} />
+                  Verified purchase
+                </p>
 
-              {existingReview && (
-                <button type="button" className="delete-review-btn" onClick={handleDeleteReview}>
-                  <Trash2 size={15} />
-                  Delete My Review
-                </button>
-              )}
-            </form>
+                <label>Your Rating</label>
+
+                <div className="interactive-rating">
+                  {renderStars(selectedRating, 29, true)}
+
+                  <span>
+                    {selectedRating > 0 ? `${selectedRating} out of 5` : "Select your rating"}
+                  </span>
+                </div>
+
+                <label htmlFor="product-review-comment">Your Comment</label>
+
+                <textarea
+                  id="product-review-comment"
+                  value={comment}
+                  onChange={(event) => setComment(event.target.value)}
+                  placeholder="Tell us about your experience with this product..."
+                  rows={5}
+                  maxLength={1000}
+                  disabled={submitting}
+                  required
+                />
+
+                <div className="review-form-footer">
+                  <span>{comment.length}/1000 characters</span>
+
+                  <button
+                    type="submit"
+                    className="submit-review-btn"
+                    disabled={!selectedRating || !comment.trim() || submitting}
+                  >
+                    <Send size={16} />
+
+                    {submitting
+                      ? "Submitting…"
+                      : existingReview
+                        ? "Update Review"
+                        : "Submit Review"}
+                  </button>
+                </div>
+
+                {existingReview && (
+                  <button
+                    type="button"
+                    className="delete-review-btn"
+                    onClick={handleDeleteReview}
+                    disabled={submitting || deletingReview}
+                  >
+                    <Trash2 size={15} />
+                    {deletingReview ? "Deleting…" : "Delete My Review"}
+                  </button>
+                )}
+              </form>
+            )
           ) : (
             <div className="review-login-message">
               <UserRound size={22} />
@@ -613,18 +817,9 @@ function ProductDetailsContent() {
             </div>
           )}
 
-          {message && (
-            <p
-              className={`review-feedback ${
-                message.includes("successfully") ||
-                message.includes("Thank you") ||
-                message.includes("deleted")
-                  ? "success"
-                  : "error"
-              }`}
-              role="status"
-            >
-              {message}
+          {feedback && (
+            <p className={`review-feedback ${feedback.kind}`} role="status">
+              {feedback.text}
             </p>
           )}
         </div>
