@@ -199,17 +199,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return handleTokenRefresh();
   }, [accessToken, accessTokenExpiry, handleTokenRefresh]);
 
-  // Synchronously register the auth-refresh callback so apiClient always
-  // gets the latest maybeRefreshToken without waiting for useEffect.
-  const prevMaybeRefreshTokenRef = useRef(maybeRefreshToken);
-
-  // Synchronously register the auth-refresh callback so apiClient always
-  // gets the latest maybeRefreshToken without waiting for useEffect.
+  // Register the latest callback synchronously whenever auth state changes.
+  // Otherwise apiClient can receive no callback on the initial render.
   useLayoutEffect(() => {
-    if (prevMaybeRefreshTokenRef.current !== maybeRefreshToken) {
-      setAuthRefreshCallback(maybeRefreshToken);
-      prevMaybeRefreshTokenRef.current = maybeRefreshToken;
-    }
+    setAuthRefreshCallback(maybeRefreshToken);
   }, [maybeRefreshToken]);
 
   // On mount, silently refresh when the access token is missing or expired but a

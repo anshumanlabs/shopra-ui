@@ -68,6 +68,10 @@ export function saveSession(
     storage.setItem(SESSION_REFRESH_TOKEN_KEY, refreshToken);
     storage.setItem(SESSION_REFRESH_TOKEN_EXPIRY_KEY, String(refreshTokenExpiry));
     cookieStorage.setRefreshToken(refreshToken, refreshTokenExpiresInSeconds ?? expiresInSeconds * 7);
+  } else {
+    storage.removeItem(SESSION_REFRESH_TOKEN_KEY);
+    storage.removeItem(SESSION_REFRESH_TOKEN_EXPIRY_KEY);
+    cookieStorage.clearAll();
   }
 }
 

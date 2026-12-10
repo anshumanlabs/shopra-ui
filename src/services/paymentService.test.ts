@@ -24,7 +24,7 @@ describe("paymentService", () => {
       orderId: "order-1",
       paymentMethodToken: "tok_demo_1234",
       provider: "MOCK_GATEWAY",
-    });
+    }, undefined, 500);
 
     expect(payment.orderId).toBe("order-1");
     expect(payment.status).toBe("PENDING");

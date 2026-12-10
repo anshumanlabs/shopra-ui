@@ -16,22 +16,15 @@ export interface WishlistResponse {
   totalCount: number;
 }
 
-function withUserId(url: string, userId?: string): string {
-  if (!userId) {
-    return url;
-  }
-  const separator = url.includes("?") ? "&" : "?";
-  return `${url}${separator}userId=${encodeURIComponent(userId)}`;
-}
-
 export const wishlistService = {
-  async getAll(token?: string, userId?: string): Promise<Product[]> {
+  async getAll(token?: string, _userId?: string): Promise<Product[]> {
+    void _userId;
     if (env.isLocal) {
       return storageService.get<Product[]>(WISHLIST_STORAGE_KEY, []);
     }
 
     const response = await apiClient.get<WishlistResponse>(
-      withUserId("/wishlist", userId),
+      "/wishlist",
       token
     );
     const productIds = response.items.map((item) => item.productId);
@@ -43,20 +36,22 @@ export const wishlistService = {
     return products.filter((p) => productIds.includes(p.id));
   },
 
-  async getProductIds(token?: string, userId?: string): Promise<number[]> {
+  async getProductIds(token?: string, _userId?: string): Promise<number[]> {
+    void _userId;
     if (env.isLocal) {
       const wishlist = storageService.get<Product[]>(WISHLIST_STORAGE_KEY, []);
       return wishlist.map((p) => p.id);
     }
 
     const response = await apiClient.get<WishlistResponse>(
-      withUserId("/wishlist", userId),
+      "/wishlist",
       token
     );
     return response.items.map((item) => item.productId);
   },
 
-  async add(productId: number, token?: string, userId?: string): Promise<void> {
+  async add(productId: number, token?: string, _userId?: string): Promise<void> {
+    void _userId;
     if (env.isLocal) {
       const wishlist = storageService.get<Product[]>(WISHLIST_STORAGE_KEY, []);
       if (!wishlist.some((p) => p.id === productId)) {
@@ -69,10 +64,11 @@ export const wishlistService = {
       return;
     }
 
-    await apiClient.post(withUserId("/wishlist", userId), { productId }, token);
+    await apiClient.post("/wishlist", { productId }, token);
   },
 
-  async remove(productId: number, token?: string, userId?: string): Promise<void> {
+  async remove(productId: number, token?: string, _userId?: string): Promise<void> {
+    void _userId;
     if (env.isLocal) {
       const wishlist = storageService.get<Product[]>(WISHLIST_STORAGE_KEY, []);
       storageService.set(
@@ -82,7 +78,7 @@ export const wishlistService = {
       return;
     }
 
-    await apiClient.delete(withUserId(`/wishlist/${productId}`, userId), token);
+    await apiClient.delete(`/wishlist/${productId}`, token);
   },
 
   async toggle(productId: number, token?: string, userId?: string): Promise<boolean> {
@@ -121,12 +117,13 @@ export const wishlistService = {
     return productIds.includes(productId);
   },
 
-  async clear(token?: string, userId?: string): Promise<void> {
+  async clear(token?: string, _userId?: string): Promise<void> {
+    void _userId;
     if (env.isLocal) {
       storageService.set(WISHLIST_STORAGE_KEY, []);
       return;
     }
 
-    await apiClient.delete(withUserId("/wishlist", userId), token);
+    await apiClient.delete("/wishlist", token);
   },
 };

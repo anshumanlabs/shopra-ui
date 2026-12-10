@@ -85,7 +85,9 @@ export const paymentService = {
     }
 
     // API mode: amount and currency are calculated by the backend.
-    return apiClient.post<PaymentResponse>("/payments", request, token);
+    return token
+      ? apiClient.post<PaymentResponse>("/payments", request, token)
+      : apiClient.post<PaymentResponse>("/payments", request);
   },
 
   async getPayment(paymentId: string, token?: string): Promise<PaymentResponse | null> {

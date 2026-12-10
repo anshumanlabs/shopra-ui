@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { UserRound, Mail, LockKeyhole, Eye, EyeOff, ArrowRight } from "lucide-react";
 
 import { useAuth } from "../context/useAuth";
@@ -18,6 +18,7 @@ function Signup() {
 
   const { signup } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -25,6 +26,11 @@ function Signup() {
 
     if (password.length < 8 || password.length > 12) {
       setError("Password must be 8-12 characters.");
+      return;
+    }
+
+    if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
+      setError("Password must include uppercase, lowercase, and a number.");
       return;
     }
 
@@ -42,7 +48,8 @@ function Signup() {
         password,
       });
 
-      navigate("/profile", { replace: true });
+      const redirect = searchParams.get("redirect");
+      navigate(redirect && redirect.startsWith("/") ? redirect : "/profile", { replace: true });
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to create your account. Please try again."

@@ -29,7 +29,7 @@ export const orderService = {
 
   async create(request: CreateOrderRequest, token?: string): Promise<Order> {
     if (env.isLocal) {
-      throw new Error("Use createLocalOrder() in local demo mode.");
+      throw new Error("Local checkout must use the local order simulator.");
     }
 
     return apiClient.post<Order>("/orders", request, token);
