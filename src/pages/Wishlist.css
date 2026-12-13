@@ -85,6 +85,50 @@
   box-sizing: border-box;
 }
 
+/* =========================================
+   LOADING STATE
+========================================= */
+
+.wishlist-page .loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+
+  width: 100%;
+  min-height: clamp(220px, 30vh, 290px);
+  padding: 24px 16px;
+
+  background: transparent;
+  border: none;
+  box-sizing: border-box;
+}
+
+.wishlist-page .loading-state svg {
+  color: #a855f7;
+  margin-bottom: 16px;
+}
+
+.wishlist-page .loading-state p {
+  font-size: clamp(13px, 1.2vw, 16px);
+  color: #999999;
+  margin: 0;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.wishlist-page .spin {
+  animation: spin 1s linear infinite;
+}
+
 .wishlist-page .empty-state svg {
   width: 42px;
   height: 42px;

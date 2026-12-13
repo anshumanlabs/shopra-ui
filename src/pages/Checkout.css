@@ -336,7 +336,6 @@
 .saved-address-option:hover,
 .saved-address-option.selected {
   border-color: #a855f7;
-  background: #1b1522;
 }
 
 .saved-address-option input,
@@ -484,15 +483,6 @@
   color: white;
   font-size: 14px;
   font-weight: 600;
-}
-
-.address-default-tag {
-  padding: 3px 7px;
-  background: rgba(168, 85, 247, 0.15);
-  border-radius: 20px;
-  color: #c084fc;
-  font-size: 10px;
-  font-weight: 500;
 }
 
 .address-selected-icon {

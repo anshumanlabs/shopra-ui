@@ -141,7 +141,7 @@ function Profile() {
   const handleEdit = (address: SavedAddress) => {
     const { id, ...addressDetails } = address;
 
-    setForm({ ...addressDetails, isDefault: false });
+    setForm(addressDetails);
     setEditingId(id);
     setShowForm(true);
   };
@@ -204,7 +204,6 @@ function Profile() {
       )}
 
       <div className="profile-header">
-        <span className="auth-tag">MY ACCOUNT</span>
         <h1>
           Welcome, <span>{user.name}</span>
         </h1>

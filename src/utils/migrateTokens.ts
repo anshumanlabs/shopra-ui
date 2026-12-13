@@ -32,13 +32,14 @@ export function migrateLegacyTokens(): boolean {
   }
 
   const now = Date.now();
-  const defaultExpiry = now + 24 * 60 * 60 * 1000;
+  const defaultAccessTokenExpiry = now + 5 * 60 * 1000;
+  const defaultRefreshTokenExpiry = now + 24 * 60 * 60 * 1000;
 
   if (!sessionStorage.getItem(SESSION_TOKEN_EXPIRY_KEY)) {
-    storage.setItem(SESSION_TOKEN_EXPIRY_KEY, String(defaultExpiry));
+    storage.setItem(SESSION_TOKEN_EXPIRY_KEY, String(defaultAccessTokenExpiry));
   }
   if (!sessionStorage.getItem(SESSION_REFRESH_TOKEN_EXPIRY_KEY)) {
-    storage.setItem(SESSION_REFRESH_TOKEN_EXPIRY_KEY, String(defaultExpiry * 7));
+    storage.setItem(SESSION_REFRESH_TOKEN_EXPIRY_KEY, String(defaultRefreshTokenExpiry));
   }
 
   localStorage.removeItem(legacyTokenKey);

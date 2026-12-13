@@ -155,8 +155,12 @@ function ForgotPassword() {
           </div>
 
           <div className="password-requirements">
-            <div className={`requirement ${newPassword.length >= 8 && newPassword.length <= 12 ? "met" : ""}`}>
-              <span className="checkmark">{newPassword.length >= 8 && newPassword.length <= 12 ? "✓" : "○"}</span>
+            <div
+              className={`requirement ${newPassword.length >= 8 && newPassword.length <= 12 ? "met" : ""}`}
+            >
+              <span className="checkmark">
+                {newPassword.length >= 8 && newPassword.length <= 12 ? "✓" : "○"}
+              </span>
               <span>8-12 characters</span>
             </div>
             <div className={`requirement ${/[A-Z]/.test(newPassword) ? "met" : ""}`}>

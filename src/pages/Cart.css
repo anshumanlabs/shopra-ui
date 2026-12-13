@@ -388,7 +388,6 @@
 
 .saved-address-option.selected {
   border-color: var(--purple);
-  background: rgba(168, 85, 247, 0.05);
 }
 
 .address-radio-indicator {
@@ -429,14 +428,14 @@
   color: #fff;
 }
 
-.address-default-tag {
+/* .address-default-tag {
   font-size: 10px;
   background: var(--purple);
   color: #fff;
   padding: 1px 6px;
   border-radius: 3px;
   font-weight: 600;
-}
+} */
 
 .saved-address-content span {
   font-size: 12px;

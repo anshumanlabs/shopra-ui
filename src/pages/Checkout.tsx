@@ -121,12 +121,12 @@ function Checkout() {
   const loadPrecreatedOrder = async () => {
     await Promise.resolve();
 
-    if (!precreatedOrderId || !accessToken) {
+    if (!precreatedOrderId) {
       return;
     }
 
     try {
-      const order = await orderService.getById(precreatedOrderId, accessToken);
+      const order = await orderService.getById(precreatedOrderId, accessToken ?? undefined);
       if (order) {
         setPrecreatedOrder(order);
         setAddress({
@@ -193,6 +193,12 @@ function Checkout() {
     () => cart.reduce((sum, item) => sum + item.price * item.quantity, 0),
     [cart]
   );
+
+  const summarySubtotal = precreatedOrder?.subtotal ?? subtotal;
+  const summaryShipping =
+    precreatedOrder?.shipping ?? (subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_CHARGE);
+  const summaryTotal = precreatedOrder?.total ?? summarySubtotal + summaryShipping;
+  const summaryItems = precreatedOrder?.items ?? cart;
 
   // Keep the displayed demo estimate aligned with the order-service policy.
   const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_CHARGE;
@@ -285,7 +291,7 @@ function Checkout() {
       return;
     }
 
-    if (cart.length === 0) {
+    if (cart.length === 0 && !precreatedOrder) {
       setError("Your cart is empty.");
       return;
     }
@@ -330,15 +336,6 @@ function Checkout() {
     setLoading(true);
 
     try {
-      /*
-       * STEP 1: Create the order first (or use the order already created
-       * when the customer clicked "Proceed to Checkout" from the cart).
-       *
-       * API mode sends product IDs and quantities only.
-       * The order service fetches prices from product catalog.
-       *
-       * Local mode stores a local demo order with a pending payment state.
-       */
       let createdOrder: Order;
 
       if (precreatedOrder) {
@@ -422,7 +419,7 @@ function Checkout() {
     }
   };
 
-  if (cart.length === 0) {
+  if (cart.length === 0 && !precreatedOrder) {
     return (
       <main className="checkout-empty">
         <CreditCard size={45} />
@@ -704,9 +701,11 @@ function Checkout() {
           <button
             type="submit"
             className="checkout-submit"
-            disabled={loading || (!useNewAddress && !selectedAddressId)}
+            disabled={
+              loading || (!precreatedOrder && !useNewAddress && !selectedAddressId)
+            }
           >
-            {loading ? "Processing payment..." : `Pay ₹${total.toLocaleString("en-IN")}`}
+            {loading ? "Processing payment..." : `Pay ₹${summaryTotal.toLocaleString("en-IN")}`}
           </button>
         </div>
 
@@ -714,8 +713,11 @@ function Checkout() {
           <h2>Order Summary</h2>
 
           <div className="checkout-products">
-            {cart.map((item) => (
-              <div className="checkout-summary-item" key={item.id}>
+            {summaryItems.map((item) => (
+              <div
+                className="checkout-summary-item"
+                key={"productId" in item ? item.productId : item.id}
+              >
                 <div className="checkout-product-info">
                   <img src={getProductImage(item.image)} alt={item.name} />
 
@@ -734,18 +736,18 @@ function Checkout() {
 
           <div className="checkout-summary-item">
             <span>Subtotal</span>
-            <span>₹{subtotal.toLocaleString("en-IN")}</span>
+            <span>₹{summarySubtotal.toLocaleString("en-IN")}</span>
           </div>
 
           <div className="checkout-summary-item">
             <span>Shipping</span>
-            <span>{shipping === 0 ? "FREE" : `₹${shipping}`}</span>
+            <span>{summaryShipping === 0 ? "FREE" : `₹${summaryShipping}`}</span>
           </div>
 
           <div className="checkout-shipping-note">
-            {shipping === 0
+            {summaryShipping === 0
               ? "You qualify for free shipping!"
-              : `Add ₹${(FREE_SHIPPING_THRESHOLD - subtotal).toLocaleString(
+              : `Add ₹${(FREE_SHIPPING_THRESHOLD - summarySubtotal).toLocaleString(
                   "en-IN"
                 )} more for free shipping.`}
           </div>
@@ -754,7 +756,7 @@ function Checkout() {
 
           <div className="checkout-summary-total">
             <span>Total</span>
-            <strong>₹{total.toLocaleString("en-IN")}</strong>
+            <strong>₹{summaryTotal.toLocaleString("en-IN")}</strong>
           </div>
 
           <p className="checkout-summary-footer">

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff, LockKeyhole, Mail, ArrowRight } from "lucide-react";
 
 import { useAuth } from "../context/useAuth";
@@ -15,6 +15,7 @@ function Login() {
 
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -28,7 +29,8 @@ function Login() {
         rememberMe,
       });
 
-      navigate("/profile", { replace: true });
+      const redirect = searchParams.get("redirect");
+      navigate(redirect && redirect.startsWith("/") ? redirect : "/profile", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to login. Please try again.");
     } finally {

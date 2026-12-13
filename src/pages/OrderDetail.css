@@ -51,7 +51,7 @@
 
 .order-tracking ol {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
   list-style: none;
   padding: 0;
@@ -221,6 +221,7 @@
 }
 
 .cancel-btn,
+.return-btn,
 .back-btn {
   display: inline-flex;
   align-items: center;
@@ -243,6 +244,23 @@
   background: #ef4444;
   color: white;
   border: 1px solid #ef4444;
+}
+
+.return-btn {
+  background: #16a34a;
+  color: white;
+  border: 1px solid #16a34a;
+}
+
+.return-btn:hover:not(:disabled) {
+  background: #15803d;
+  transform: translateY(-2px);
+}
+
+.return-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .cancel-btn:hover:not(:disabled) {

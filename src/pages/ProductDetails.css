@@ -411,6 +411,20 @@
   gap: 13px;
 }
 
+.verified-purchase {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #4ade80;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.delete-review-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .review-form > label {
   font-size: 13px;
   font-weight: 600;

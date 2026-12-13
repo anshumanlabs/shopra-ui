@@ -66,6 +66,13 @@ export const paymentService = {
         throw new Error("A valid local demo payment amount is required.");
       }
 
+      const existing = getLocalPayments().find(
+        (payment) => payment.orderId === request.orderId
+      );
+      if (existing) {
+        return toResponse(existing);
+      }
+
       const payment: Payment = {
         id: crypto.randomUUID(),
         orderId: request.orderId,
@@ -85,7 +92,9 @@ export const paymentService = {
     }
 
     // API mode: amount and currency are calculated by the backend.
-    return apiClient.post<PaymentResponse>("/payments", request, token);
+    return token
+      ? apiClient.post<PaymentResponse>("/payments", request, token)
+      : apiClient.post<PaymentResponse>("/payments", request);
   },
 
   async getPayment(paymentId: string, token?: string): Promise<PaymentResponse | null> {

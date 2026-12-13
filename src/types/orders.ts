@@ -14,7 +14,48 @@ export interface SavedAddress extends ShippingAddress {
   isDefault: boolean;
 }
 
-export type OrderStatus = "PENDING_PAYMENT" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED";
+export const ORDER_STATUSES = [
+  "PENDING_PAYMENT",
+  "PAYMENT_FAILED",
+  "CONFIRMED",
+  "PROCESSING",
+  "PACKED",
+  "SHIPPED",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+  "CANCELLED",
+] as const;
+
+export const TRACKING_STEPS = [
+  "CONFIRMED",
+  "PROCESSING",
+  "PACKED",
+  "SHIPPED",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+] as const;
+
+export const RETURN_STATUSES = [
+  "INITIATED",
+  "APPROVED",
+  "PICKUP_SCHEDULED",
+  "PICKED_UP",
+  "RECEIVED",
+  "REFUND_PROCESSED",
+  "REJECTED",
+] as const;
+
+export const RETURN_TRACKING_STEPS = [
+  "INITIATED",
+  "APPROVED",
+  "PICKUP_SCHEDULED",
+  "PICKED_UP",
+  "RECEIVED",
+  "REFUND_PROCESSED",
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export type ReturnStatus = (typeof RETURN_STATUSES)[number];
 
 export type PaymentStatus = "PENDING" | "SUCCESS" | "FAILED";
 
@@ -36,8 +77,10 @@ export interface Order {
   shipping: number;
   total: number;
   orderStatus: OrderStatus;
+  returnStatus?: ReturnStatus | null;
   paymentStatus: PaymentStatus;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface CreateOrderRequest {
