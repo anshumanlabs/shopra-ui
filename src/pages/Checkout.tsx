@@ -336,15 +336,6 @@ function Checkout() {
     setLoading(true);
 
     try {
-      /*
-       * STEP 1: Create the order first (or use the order already created
-       * when the customer clicked "Proceed to Checkout" from the cart).
-       *
-       * API mode sends product IDs and quantities only.
-       * The order service fetches prices from product catalog.
-       *
-       * Local mode stores a local demo order with a pending payment state.
-       */
       let createdOrder: Order;
 
       if (precreatedOrder) {

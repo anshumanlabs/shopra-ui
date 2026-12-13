@@ -100,8 +100,13 @@ function Orders() {
                 </p>
 
                 <p>
-                  Order status: <strong>{order.orderStatus}</strong>
+                  Order status: <strong>{order.orderStatus.replaceAll("_", " ")}</strong>
                 </p>
+                {order.returnStatus && (
+                  <p>
+                    Return status: <strong>{order.returnStatus.replaceAll("_", " ")}</strong>
+                  </p>
+                )}
               </div>
 
               <Link to={`/orders/${order.id}`}>

@@ -88,4 +88,61 @@ describe("orderService", () => {
     expect(apiClient.get).toHaveBeenCalledWith("/orders/order-1", undefined);
     expect(result?.id).toBe("order-1");
   });
+
+  it("requests a return for an order through the API", async () => {
+    vi.spyOn(env, "isLocal", "get").mockReturnValue(false);
+    vi.mocked(apiClient.post).mockResolvedValue({
+      id: "order-1",
+      orderStatus: "DELIVERED",
+      returnStatus: "INITIATED",
+    });
+
+    const result = await orderService.requestReturn("order-1", "token");
+
+    expect(apiClient.post).toHaveBeenCalledWith("/orders/order-1/return", undefined, "token");
+    expect(result.orderStatus).toBe("DELIVERED");
+    expect(result.returnStatus).toBe("INITIATED");
+  });
+
+  it("advances a local order after the configured demo interval", async () => {
+    vi.spyOn(env, "isLocal", "get").mockReturnValue(true);
+    localStorage.setItem(
+      "shopra_orders",
+      JSON.stringify([
+        {
+          id: "order-1",
+          orderStatus: "PROCESSING",
+          paymentStatus: "SUCCESS",
+          createdAt: new Date(Date.now() - 121_000).toISOString(),
+        },
+      ])
+    );
+
+    const result = await orderService.getById("order-1");
+
+    expect(result?.orderStatus).toBe("PACKED");
+  });
+
+  it("advances local return status without changing fulfillment status", async () => {
+    vi.spyOn(env, "isLocal", "get").mockReturnValue(true);
+    const oldTimestamp = new Date(Date.now() - 121_000).toISOString();
+    localStorage.setItem(
+      "shopra_orders",
+      JSON.stringify([
+        {
+          id: "order-1",
+          orderStatus: "DELIVERED",
+          returnStatus: "INITIATED",
+          paymentStatus: "SUCCESS",
+          createdAt: oldTimestamp,
+          updatedAt: oldTimestamp,
+        },
+      ])
+    );
+
+    const result = await orderService.getById("order-1");
+
+    expect(result?.orderStatus).toBe("DELIVERED");
+    expect(result?.returnStatus).toBe("APPROVED");
+  });
 });

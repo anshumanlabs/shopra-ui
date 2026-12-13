@@ -336,7 +336,6 @@
 .saved-address-option:hover,
 .saved-address-option.selected {
   border-color: #a855f7;
-  background: #1b1522;
 }
 
 .saved-address-option input,
