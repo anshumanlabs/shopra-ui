@@ -66,6 +66,13 @@ export const paymentService = {
         throw new Error("A valid local demo payment amount is required.");
       }
 
+      const existing = getLocalPayments().find(
+        (payment) => payment.orderId === request.orderId
+      );
+      if (existing) {
+        return toResponse(existing);
+      }
+
       const payment: Payment = {
         id: crypto.randomUUID(),
         orderId: request.orderId,

@@ -100,16 +100,19 @@ export const orderService = {
     }
 
     const orders = storageService.get<Order[]>(STORAGE_KEY, []);
+    const shipping = draft.subtotal >= 999 ? 0 : 49;
+    const subtotal = Number(draft.subtotal.toFixed(2));
+    const total = Number((subtotal + shipping - draft.discount).toFixed(2));
 
     const order: Order = {
       id: crypto.randomUUID(),
       userId: draft.userId,
       items: draft.items,
       shippingAddress: draft.shippingAddress,
-      subtotal: draft.subtotal,
+      subtotal,
       discount: draft.discount,
-      shipping: draft.shipping,
-      total: draft.total,
+      shipping,
+      total,
       orderStatus: "PENDING_PAYMENT",
       paymentStatus: "PENDING",
       createdAt: new Date().toISOString(),

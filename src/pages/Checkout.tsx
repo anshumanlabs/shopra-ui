@@ -701,7 +701,9 @@ function Checkout() {
           <button
             type="submit"
             className="checkout-submit"
-            disabled={loading || (!useNewAddress && !selectedAddressId)}
+            disabled={
+              loading || (!precreatedOrder && !useNewAddress && !selectedAddressId)
+            }
           >
             {loading ? "Processing payment..." : `Pay ₹${summaryTotal.toLocaleString("en-IN")}`}
           </button>

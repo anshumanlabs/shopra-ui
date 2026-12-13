@@ -31,11 +31,14 @@ function normalizeCart(savedCart: unknown): CartItem[] {
       Number.isInteger(product.quantity) && product.quantity! > 0 ? product.quantity! : 1;
 
     if (existing) {
-      existing.quantity += incomingQuantity;
+      existing.quantity = Math.min(
+        existing.quantity + incomingQuantity,
+        (existing.stock ?? Number.MAX_SAFE_INTEGER)
+      );
     } else {
       grouped.set(product.id, {
         ...product,
-        quantity: incomingQuantity,
+        quantity: Math.min(incomingQuantity, product.stock ?? Number.MAX_SAFE_INTEGER),
       });
     }
   });

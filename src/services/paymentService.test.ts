@@ -47,6 +47,21 @@ describe("paymentService", () => {
     ).rejects.toThrow("An order ID is required");
   });
 
+  it("returns the existing local payment for an order instead of duplicating it", async () => {
+    vi.spyOn(env, "isLocal", "get").mockReturnValue(true);
+
+    const request = {
+      orderId: "order-idempotent",
+      paymentMethodToken: "tok_demo_1234",
+      provider: "MOCK_GATEWAY",
+    };
+
+    const first = await paymentService.createPayment(request, undefined, 500);
+    const second = await paymentService.createPayment(request, undefined, 500);
+
+    expect(second.paymentId).toBe(first.paymentId);
+  });
+
   it("rejects a payment without a payment token", async () => {
     vi.spyOn(env, "isLocal", "get").mockReturnValue(true);
 
