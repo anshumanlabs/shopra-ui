@@ -33,7 +33,7 @@ function normalizeCart(savedCart: unknown): CartItem[] {
     if (existing) {
       existing.quantity = Math.min(
         existing.quantity + incomingQuantity,
-        (existing.stock ?? Number.MAX_SAFE_INTEGER)
+        existing.stock ?? Number.MAX_SAFE_INTEGER
       );
     } else {
       grouped.set(product.id, {

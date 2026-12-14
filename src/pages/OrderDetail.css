@@ -101,10 +101,17 @@
   background: #222;
 }
 
-.order-detail-item span {
+.order-detail-item .order-detail-product-link {
   flex: 1;
   font-size: 14px;
   font-weight: 500;
+  color: inherit;
+  text-decoration: none;
+}
+
+.order-detail-item .order-detail-product-link:hover {
+  color: #a855f7;
+  text-decoration: underline;
 }
 
 .order-detail-item strong {
@@ -178,7 +185,7 @@
     height: 70px;
   }
 
-  .order-detail-item span {
+  .order-detail-item .order-detail-product-link {
     font-size: 12px;
   }
 

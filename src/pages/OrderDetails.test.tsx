@@ -41,6 +41,19 @@ const pendingOrder: Order = {
   createdAt: "2026-12-13T12:44:37",
 };
 
+const orderWithItem: Order = {
+  ...pendingOrder,
+  items: [
+    {
+      productId: "product-1",
+      name: "Test Product",
+      image: "",
+      price: 50,
+      quantity: 2,
+    },
+  ],
+};
+
 describe("OrderDetails", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -78,6 +91,27 @@ describe("OrderDetails", () => {
     });
 
     expect(orderService.getById).toHaveBeenCalledTimes(1);
+  });
+
+  it("navigates to the product details page when an order item is clicked", async () => {
+    vi.mocked(orderService.getById).mockResolvedValue(orderWithItem);
+
+    render(
+      <MemoryRouter initialEntries={["/orders/order-1"]}>
+        <Routes>
+          <Route path="/orders/:orderId" element={<OrderDetails />} />
+          <Route path="/products/:productId" element={<p>Product details page</p>} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    fireEvent.click(screen.getByRole("link", { name: "Test Product × 2" }));
+
+    expect(screen.getByText("Product details page")).toBeInTheDocument();
   });
 
   it("allows a customer to request a return after delivery", async () => {

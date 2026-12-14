@@ -12,6 +12,54 @@ const API_BASE_URL = env.authApiUrl;
 
 const USERS_KEY = "shopora_local_users";
 
+function getAuthEndpoint(endpoint: string): string {
+  const url = new URL(`${API_BASE_URL}${endpoint}`, window.location.origin);
+  const isLocalDevelopment = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+
+  if (url.protocol !== "https:" && !isLocalDevelopment) {
+    throw new Error("Authentication requests require HTTPS outside local development.");
+  }
+
+  return url.toString();
+}
+
+async function encryptPassword(password: string): Promise<string> {
+  const response = await fetch(getAuthEndpoint("/auth/public-key"), {
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+  });
+  const data: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(`Unable to retrieve password encryption key (status ${response.status}).`);
+  }
+
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    !("publicKey" in data) ||
+    typeof data.publicKey !== "string"
+  ) {
+    throw new Error("The server returned an invalid password encryption key.");
+  }
+
+  const keyBytes = Uint8Array.from(atob(data.publicKey), (character) => character.charCodeAt(0));
+  const publicKey = await crypto.subtle.importKey(
+    "spki",
+    keyBytes,
+    { name: "RSA-OAEP", hash: "SHA-256" },
+    false,
+    ["encrypt"]
+  );
+  const encrypted = await crypto.subtle.encrypt(
+    { name: "RSA-OAEP" },
+    publicKey,
+    new TextEncoder().encode(password)
+  );
+
+  return btoa(Array.from(new Uint8Array(encrypted), (byte) => String.fromCharCode(byte)).join(""));
+}
+
 interface LocalUser {
   id: string;
   name: string;
@@ -95,12 +143,13 @@ async function apiRequest(
   endpoint: string,
   body: LoginRequest | RegisterRequest
 ): Promise<AuthResponse> {
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+  const encryptedBody = { ...body, password: await encryptPassword(body.password) };
+  const response = await fetch(getAuthEndpoint(endpoint), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify(encryptedBody),
   });
 
   const data: unknown = await response.json().catch(() => null);
@@ -208,7 +257,7 @@ export const authService = {
       };
     }
 
-    const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+    const response = await fetch(getAuthEndpoint("/auth/refresh"), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -238,7 +287,7 @@ export const authService = {
       return;
     }
 
-    const response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+    const response = await fetch(getAuthEndpoint("/auth/forgot-password"), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -265,12 +314,12 @@ export const authService = {
       return;
     }
 
-    const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
+    const response = await fetch(getAuthEndpoint("/auth/reset-password"), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ email, newPassword }),
+      body: JSON.stringify({ email, newPassword: await encryptPassword(newPassword) }),
     });
 
     const data: unknown = await response.json().catch(() => null);
