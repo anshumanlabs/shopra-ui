@@ -211,9 +211,9 @@ function OrderDetails() {
           <div key={item.productId} className="order-detail-item">
             <img src={getProductImage(item.image)} alt={item.name} />
 
-            <span>
+            <Link to={`/products/${item.productId}`} className="order-detail-product-link">
               {item.name} × {item.quantity}
-            </span>
+            </Link>
 
             <strong>₹{(item.price * item.quantity).toLocaleString("en-IN")}</strong>
           </div>

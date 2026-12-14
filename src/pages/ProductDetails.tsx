@@ -58,7 +58,7 @@ function toProductReview(comment: ProductComment, productId: number): ProductRev
 function ProductDetailsContent() {
   const { productId } = useParams();
 
-  const { addToCart, toggleWishlist, wishlist } = useShop();
+  const { addToCart, updateQuantity, cart, toggleWishlist, wishlist } = useShop();
   const { user, isAuthenticated, accessToken } = useAuth();
 
   const [product, setProduct] = useState<Product | null>(null);
@@ -199,6 +199,9 @@ function ProductDetailsContent() {
 
   const stock = product.stock ?? 0;
   const isAvailable = stock > 0;
+  const cartItem = cart.find((item) => item.id === product.id);
+  const currentQuantity = cartItem?.quantity ?? quantity;
+  const isInCart = Boolean(cartItem);
 
   const existingReview = reviews.find((review) => review.userId === user?.id);
 
@@ -232,9 +235,18 @@ function ProductDetailsContent() {
   });
 
   const handleAddToCart = () => {
-    if (!isAvailable) return;
+    if (!isAvailable || isInCart) return;
 
-    addToCart(product, quantity);
+    addToCart(product, currentQuantity);
+  };
+
+  const handleQuantityChange = (nextQuantity: number) => {
+    const updatedQuantity = Math.max(1, Math.min(stock, nextQuantity));
+    setQuantity(updatedQuantity);
+
+    if (cartItem) {
+      updateQuantity(product.id, updatedQuantity);
+    }
   };
 
   const handleSubmitReview = async (event: FormEvent<HTMLFormElement>) => {
@@ -453,18 +465,18 @@ function ProductDetailsContent() {
 
             <div>
               <button
-                onClick={() => setQuantity((current) => Math.max(1, current - 1))}
-                disabled={quantity <= 1}
+                onClick={() => handleQuantityChange(currentQuantity - 1)}
+                disabled={currentQuantity <= 1}
                 aria-label="Decrease quantity"
               >
                 <Minus size={16} />
               </button>
 
-              <span>{quantity}</span>
+              <span>{currentQuantity}</span>
 
               <button
-                onClick={() => setQuantity((current) => Math.min(stock, current + 1))}
-                disabled={!isAvailable || quantity >= stock}
+                onClick={() => handleQuantityChange(currentQuantity + 1)}
+                disabled={!isAvailable || currentQuantity >= stock}
                 aria-label="Increase quantity"
               >
                 <Plus size={16} />
@@ -479,10 +491,12 @@ function ProductDetailsContent() {
               type="button"
               className="primary-btn add-to-cart-btn"
               onClick={handleAddToCart}
-              disabled={!isAvailable}
+              disabled={!isAvailable || isInCart}
             >
               <ShoppingBag size={18} />
-              <span>{isAvailable ? "Add to Cart" : "Out of Stock"}</span>
+              <span>
+                {!isAvailable ? "Out of Stock" : isInCart ? "Added to Cart" : "Add to Cart"}
+              </span>
             </button>
 
             <button
